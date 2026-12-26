@@ -1,0 +1,17 @@
+import { expect, it } from "vitest"
+import { renderToStaticMarkup } from "react-dom/server"
+import Layout, { metadata, viewport } from "@/app/layout"
+import worker from "@/worker"
+import type { Bindings } from "@/worker/api"
+it("publica una vista previa adaptable en español", () => {
+  expect(metadata.title).toContain("Premium Store Max")
+  expect(viewport.width).toBe("device-width")
+  expect(renderToStaticMarkup(<Layout>prueba</Layout>)).toContain('lang="es-CL"')
+})
+it("sirve las dos rutas y no da acceso anónimo a la API", async () => {
+  const page = (path: string) => worker.fetch(new Request("https://example.com" + path), {} as Bindings)
+  expect(await (await page("/")).text()).toBe("store")
+  expect(await (await page("/avance/")).text()).toBe("board")
+  expect((await page("/desconocida")).status).toBe(404)
+  expect((await page("/api/tasks")).status).toBe(401)
+})

@@ -1,0 +1,33 @@
+import { defineConfig } from "vitest/config"
+import { fileURLToPath } from "node:url"
+export default defineConfig({
+  plugins: [
+    {
+      name: "next-export-fixtures",
+      enforce: "pre",
+      resolveId(source) {
+        if (source.startsWith("../out/") && source.endsWith(".html?raw")) return "\0fixture:" + source
+      },
+      load(id) {
+        if (id.startsWith("\0fixture:"))
+          return (
+            "export default " +
+            JSON.stringify(id.includes("avance/") ? "board" : id.includes("404") ? "unknown" : "store")
+          )
+      },
+    },
+  ],
+  resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
+  test: {
+    environment: "jsdom",
+    server: { deps: { inline: ["@react-three/fiber"] } },
+    setupFiles: ["./tests/setup.ts"],
+    restoreMocks: true,
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html", "json-summary"],
+      include: ["app/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "worker/**/*.ts"],
+      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+    },
+  },
+})
