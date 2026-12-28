@@ -13,7 +13,7 @@ npm run build
 El catálogo se abre en /, el plan del MVP en /avance/ y la administración en /admin/.
 React 19, Next.js App Router con Turbopack, TypeScript, Tailwind, shadcn/ui y Base UI. Vite empaqueta el Worker y los recursos generados por Next.
 
-La portada muestra directamente el catálogo de demostración, y las preguntas frecuentes aclaran que los precios e imágenes son ilustrativos. Los datos de ejemplo se declaran en lib/demo-catalog.ts; sus imágenes, nombres, características y precios son ejemplos ilustrativos, no inventario real. Los modelos 3D son aproximaciones paramétricas originales; la vista 3D está oculta por ahora y se reactiva con `view3d` en `lib/features.ts`. La bolsa y los favoritos usan almacenamiento local.
+La portada muestra los productos guardados en la base de datos, que se leen desde `/api/catalog` al abrir la página. Los modelos 3D son aproximaciones paramétricas originales; la vista 3D está oculta por ahora y se reactiva con `view3d` en `lib/features.ts`. La bolsa y los favoritos usan almacenamiento local.
 
 ## Plan del MVP
 `/avance/` muestra las historias de usuario (HU) por sprint. El plan está en `lib/mvp.ts`: al empezar o terminar una HU se cambia su `status` en el mismo PR, y el panel publicado queda al día cuando llega a `main`.
@@ -21,7 +21,7 @@ La portada muestra directamente el catálogo de demostración, y las preguntas f
 Desde el panel se pueden agregar HU propias (códigos `N-`) y cambiar estados. Eso se guarda solo en el navegador; «Copiar mis HU» entrega el texto para sumarlas al plan.
 
 ## Landing de las zapatillas de agua
-`/pack-3-zapatillas-de-agua-unisex/` vende un solo producto con dos opciones: 1 par o pack de tres. Los precios, las tallas y sus reglas están en `lib/pack.ts`; el producto, en `lib/demo-catalog.ts`. Un producto con `page` se compra en su propia página: en el catálogo, la tarjeta lleva a ella en vez de agregar al carro. El carro y la compra (`components/shop.tsx`) son los mismos en la tienda y en la landing.
+`/pack-3-zapatillas-de-agua-unisex/` vende un solo producto con dos opciones: 1 par o pack de tres. Las tallas y sus reglas están en `lib/pack.ts`; el precio y el stock, en la base. Los nombres de sus variantes deben coincidir con los de `lib/pack.ts`: si se cambian en la administración, esa opción deja de venderse. Un producto con `page` se compra en su propia página: en el catálogo, la tarjeta lleva a ella en vez de agregar al carro. El carro y la compra (`components/shop.tsx`) son los mismos en la tienda y en la landing.
 
 Una página nueva necesita también su ruta en `worker/index.ts`.
 
@@ -64,7 +64,9 @@ Al arrancar, `npm run start` aplica las migraciones pendientes de `migrations/`.
 Se activa al escribir su número en `metaPixel`, en `lib/features.ts`. Vacío, no carga nada. Con número, la portada y la landing piden permiso y solo miden si el visitante acepta; la respuesta se cambia en `/politicas/#privacidad`. `lib/pixel.ts` envía `PageView`, `ViewContent`, `AddToCart`, `InitiateCheckout` y `Lead` (pedido guardado, aún sin pagar), sin datos personales.
 
 ## Base de datos y administración
-`migrations/` define las tablas de productos, proveedores, pedidos y sesiones en PostgreSQL. Cada archivo se aplica una sola vez; uno ya aplicado no se edita, se agrega otro. La tienda todavía muestra `lib/demo-catalog.ts`: el catálogo pasará a la base en la etapa siguiente.
+`migrations/` define las tablas de productos, proveedores, pedidos y sesiones en PostgreSQL. Cada archivo se aplica una sola vez; uno ya aplicado no se edita, se agrega otro. En `variants.stock`, null es sin límite (se pide al proveedor por cada venta) y 0 es agotada.
+
+En `/admin/` se crean y editan los productos, sus variantes y las categorías. Los datos del proveedor nunca se envían a la tienda. Las fotos se reducen en el navegador antes de subirlas y se guardan en la tabla `photos`, porque el disco de Render se borra en cada publicación; se entregan desde `/fotos/`.
 
 El repositorio es público: las contraseñas van en las variables del servidor, y los costos, los enlaces de proveedores y los datos de clientes, solo en la base.
 

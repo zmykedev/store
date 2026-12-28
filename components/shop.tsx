@@ -26,7 +26,7 @@ const titles = {
 type Panel = keyof typeof titles
 const stepOf: Record<Panel, string> = { bag: "Carro", delivery: "Entrega", done: "WhatsApp" }
 /** Carro y compra como invitado. Lo comparten la tienda y las páginas de producto; el carro vive en el navegador. */
-export function useShop() {
+export function useShop(loaded: boolean) {
   // `panel` se conserva al cerrar para que el contenido no cambie durante la salida.
   const [panel, setPanel] = useState<Panel>("bag")
   const [isOpen, setOpen] = useState(false)
@@ -48,6 +48,8 @@ export function useShop() {
     setNotice(false)
   }
   useEffect(() => {
+    // Sin los productos no se puede revisar el carro guardado: leerlo antes lo dejaría vacío.
+    if (!loaded) return
     setSession(readSession())
     setReady(true)
     // Otra página o pestaña pudo cambiar el carro: sin releerlo, volver atrás lo pisaría con la copia vieja.
@@ -60,7 +62,7 @@ export function useShop() {
       window.removeEventListener("pageshow", back)
       clearTimeout(noticeTimer.current)
     }
-  }, [])
+  }, [loaded])
   useEffect(() => {
     if (ready)
       try {

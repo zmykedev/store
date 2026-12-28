@@ -1,14 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import Home from "@/app/page"
-import { forgetTerms } from "@/components/terms"
 import { readSession } from "@/lib/store"
 import { noTerms, type Terms } from "@/lib/terms"
-const terms: Terms = {
-  ...noTerms,
-  whatsapp: "56911112222",
-  shipping: { price: 3990, freeFrom: 80000, regions: { Aysén: 9990 }, minDays: 5, maxDays: 10 },
-}
+import { demo, demoTerms as terms } from "./demo"
 const line = { id: "audio-pro", size: "Grafito", quantity: 1 }
 const placed = {
   number: 1001,
@@ -25,6 +20,7 @@ const server = (store: Terms, ...answers: (Answer | Error)[]) => {
   const sent: { request: string; total: number; customer: object; items: object[] }[] = []
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
     if (url === "/api/tienda") return Response.json(store)
+    if (url === "/api/catalog") return Response.json(demo)
     if (url !== "/api/orders") return new Response("", { status: 404 })
     sent.push(JSON.parse(String(init!.body)))
     const answer = answers.shift()!
@@ -51,7 +47,6 @@ const start = async () => {
   hit("Continuar con la compra")
 }
 beforeEach(() => {
-  forgetTerms()
   localStorage.setItem("premium-max.v1", JSON.stringify({ bag: [line], likes: [] }))
 })
 

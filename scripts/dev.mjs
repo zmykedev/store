@@ -21,7 +21,7 @@ await migrate(sql)
 const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
 const env = { DB: database(sql), ADMIN_EMAIL, ADMIN_PASSWORD }
 const server = createServer(async (req, res) => {
-  if (handle && !req.url.startsWith("/api/")) return handle(req, res)
+  if (handle && !/^\/(api|fotos)\//.test(req.url)) return handle(req, res)
   const chunks = []
   for await (const chunk of req) chunks.push(chunk)
   const origin = req.headers.origin || "http://" + req.headers.host

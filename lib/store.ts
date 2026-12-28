@@ -1,53 +1,69 @@
-import { demoProducts } from "./demo-catalog.ts"
 export { regions } from "./comunas.ts"
-export const categories = [
-  "Todo",
-  "Tecnología",
-  "Hogar",
-  "Organización",
-  "Oficina",
-  "Accesorios",
-  "Verano",
-] as const
-export type Category = (typeof categories)[number]
-export type Product = {
+import { PACK_ID, PACK_IMAGE, PACK_PAGE, PAIR_IMAGE, singleSizes } from "./pack.ts"
+/** Pestañas fijas de la tienda: ninguna categoría puede llamarse igual. */
+export const ALL = "Todo"
+export const FAVORITES = "Favoritos"
+/** `stock` null es sin límite, porque se pide al proveedor por cada venta. 0 es agotada. */
+export type Variant = { name: string; price: number; stock: number | null }
+/** Producto como lo entrega GET /api/catalog. */
+export type CatalogItem = {
   id: string
   name: string
-  category: Exclude<Category, "Todo">
-  color: string
-  hex: string
+  category: string
+  description: string
+  details: string
+  photos: string[]
+  variants: Variant[]
+}
+export type Product = CatalogItem & {
+  /** El menor de sus variantes. */
   price: number
   sizes: string[]
-  cut: string
-  description: string
-  fabric: string
-  sku?: string
-  /** Precio o foto propios de una variante. Con variantes de distinto precio, `price` es el menor. */
-  variants?: Record<string, { price?: number; image?: string }>
   /** Página propia para elegir opciones. Estos productos no se agregan directo desde la tienda. */
   page?: string
+  /** Modelo de la vista 3D, oculta por ahora (lib/features.ts). */
   shape?: "headphones" | "tumbler" | "lamp" | "speaker"
+  hex?: string
 }
-export const products: Product[] = demoProducts
+const productOf = (item: CatalogItem): Product => ({
+  ...item,
+  price: Math.min(...item.variants.map((v) => v.price)),
+  sizes: item.variants.map((v) => v.name),
+  ...(item.id === PACK_ID && {
+    page: PACK_PAGE,
+    photos: item.photos.length ? item.photos : [PACK_IMAGE],
+  }),
+})
+/** Vacío hasta que setCatalog() recibe los productos de la base. */
+export let products: Product[] = []
+export let categories: string[] = []
+export function setCatalog(items: CatalogItem[]) {
+  products = items.map(productOf)
+  categories = [...new Set(products.map((p) => p.category))]
+}
 export const byId = (id: string) => products.find((p) => p.id === id)
-export const imageOf = (p: Product) => "/images/" + p.id + ".webp"
+export const imageOf = (p: Product) => p.photos[0] ?? "/images/sin-foto.svg"
+const variantOf = ({ id, size }: Line) => byId(id)?.variants.find((v) => v.name === size)
 /** Precio de una unidad de esa línea, según la variante elegida. */
-export const priceOf = ({ id, size }: Line) => byId(id)!.variants?.[size]?.price ?? byId(id)!.price
-export const lineImage = ({ id, size }: Line) => byId(id)!.variants?.[size]?.image ?? imageOf(byId(id)!)
+export const priceOf = (line: Line) => variantOf(line)!.price
+export const lineImage = ({ id, size }: Line) =>
+  id === PACK_ID && singleSizes.includes(size) ? PAIR_IMAGE : imageOf(byId(id)!)
+export const soldOut = (p: Product) => p.variants.every((v) => v.stock === 0)
 export const money = (amount: number) => "$" + new Intl.NumberFormat("es-CL").format(amount)
 export const sorts = ["Destacados", "Menor precio", "Mayor precio"] as const
 export type Sort = (typeof sorts)[number]
-const normalize = (text: string) =>
+/** Sin tildes ni mayúsculas, para comparar textos. */
+export const plain = (text: string) =>
   text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim()
-export function selectProducts(category: Category = "Todo", sort: Sort = "Destacados", query = "") {
+export function selectProducts(category = ALL, sort: Sort = "Destacados", query = "") {
   const matches = products.filter(
     (p) =>
-      (category === "Todo" || p.category === category) &&
-      normalize([p.name, p.color, p.category, p.cut, p.fabric].join(" ")).includes(normalize(query)),
+      (category === ALL || p.category === category) &&
+      plain([p.name, p.category, p.description, p.details, ...p.sizes].join(" ")).includes(plain(query)),
   )
   return sort === "Destacados"
     ? matches
@@ -56,12 +72,15 @@ export function selectProducts(category: Category = "Todo", sort: Sort = "Destac
 export type Line = { id: string; size: string; quantity: number }
 export const lineKey = (line: Line) => line.id + "-" + line.size
 export const MAX = 8
+/** Unidades que se pueden llevar de esa variante. */
+export const limitOf = (line: Line) => {
+  const variant = variantOf(line)
+  return variant ? Math.min(MAX, variant.stock ?? MAX) : 0
+}
 export function validLine(item: unknown): item is Line {
   if (!item || typeof item !== "object") return false
-  const { id, size, quantity } = item as Line
-  return (
-    !!byId(id)?.sizes.includes(size) && Number.isInteger(quantity) && quantity > 0 && quantity <= MAX
-  )
+  const line = item as Line
+  return Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= limitOf(line)
 }
 export function validBag(value: unknown): value is Line[] {
   return (
@@ -85,29 +104,42 @@ export const subtotal = (lines: Line[]) =>
   lines.reduce((sum, line) => sum + line.quantity * priceOf(line), 0)
 export type Session = { bag: Line[]; likes: string[] }
 export const empty: Session = { bag: [], likes: [] }
+/** Deja lo que todavía se puede comprar: un producto pudo ocultarse, agotarse o quedar con menos stock. */
+function available(bag: unknown): Line[] {
+  if (!Array.isArray(bag)) return []
+  const lines = bag.flatMap((item: Line | null) => {
+    if (!item || typeof item !== "object") return []
+    const { id, size, quantity } = item
+    const line = { id, size, quantity: Math.min(quantity, limitOf(item)) }
+    return validLine(line) ? [line] : []
+  })
+  return validBag(lines) ? lines : []
+}
 export function readSession(): Session {
   try {
     const data = JSON.parse(localStorage.getItem("premium-max.v1") || "{}")
     return {
-      bag: validBag(data.bag) ? data.bag : [],
+      bag: available(data.bag),
       likes: Array.isArray(data.likes) ? data.likes.filter(byId) : [],
     }
   } catch {
     return empty
   }
 }
-export const sets = {
-  hogar: ["termo", "lampara", "cesta"],
-  escritorio: ["teclado", "mouse", "soporte"],
-}
-export const defaultLine = (p: Product): Line => ({ id: p.id, size: p.sizes[0], quantity: 1 })
+/** La primera variante que queda. */
+export const defaultLine = (p: Product): Line => ({
+  id: p.id,
+  size: (p.variants.find((v) => v.stock !== 0) ?? p.variants[0]).name,
+  quantity: 1,
+})
 export const quantityOf = (bag: Line[], line: Line) =>
   bag.find((l) => lineKey(l) === lineKey(line))?.quantity ?? 0
-/** Suma las unidades de cada línea hasta MAX por variante. Sin cambios devuelve el mismo arreglo. */
+/** Suma las unidades de cada línea hasta el límite de su variante. Sin cambios devuelve el mismo arreglo. */
 export const addLines = (bag: Line[], lines: Line[]) =>
   lines.reduce((all, line) => {
     const had = quantityOf(all, line)
-    return had < MAX ? setQuantity(all, line, Math.min(MAX, had + line.quantity)) : all
+    const max = limitOf(line)
+    return had < max ? setQuantity(all, line, Math.min(max, had + line.quantity)) : all
   }, bag)
 export const removeLines = (bag: Line[], lines: Line[]) =>
   lines.reduce(
@@ -123,7 +155,7 @@ export const addedTo = (before: Line[], after: Line[], lines: Line[]) =>
 export function suggest(bag: Line[], freeFrom: number) {
   const missing = freeFrom - subtotal(bag)
   if (!bag.length || missing <= 0) return []
-  const out = products.filter((p) => !p.page && !bag.some((l) => l.id === p.id))
+  const out = products.filter((p) => !p.page && !soldOut(p) && !bag.some((l) => l.id === p.id))
   const enough = out.filter((p) => p.price >= missing).sort((a, b) => a.price - b.price)
   const low = out.filter((p) => p.price < missing).sort((a, b) => b.price - a.price)
   return [...enough, ...low].slice(0, 2).map((product) => ({ product, free: product.price >= missing }))

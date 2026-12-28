@@ -42,5 +42,5 @@ const speaker = (c:string) => [
 ]
 export function pattern(product:Product) {
   const models = { headphones, tumbler, lamp, speaker }
-  return models[product.shape ?? "speaker"](product.hex)
+  return models[product.shape ?? "speaker"](product.hex ?? "#80958b")
 }

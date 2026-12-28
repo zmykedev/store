@@ -1,4 +1,5 @@
 import type { Bindings } from "./api"
+import { reply } from "./reply.ts"
 import { readSettings, readTerms, transferMessage } from "./settings.ts"
 import {
   type Customer,
@@ -15,8 +16,6 @@ import { type Line, MAX, lineKey } from "../lib/store.ts"
 import { shippingFor, whatsappLink } from "../lib/terms.ts"
 
 const PAGE = 50
-const reply = (value: unknown, status = 200) =>
-  Response.json(value, { status, headers: { "Cache-Control": "no-store" } })
 const problem = (status: number, detail: object = {}) => reply({ error: status, ...detail }, status)
 const isUuid = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)

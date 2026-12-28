@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net"
 import { afterEach, expect, it, vi } from "vitest"
 import { database, limiter, listener, visitorOf } from "@/scripts/server.mjs"
 import { api, type Bindings } from "@/worker/api"
+import { demo } from "./demo"
 let server: Server
 const start = async (handle: unknown, options: object = {}) => {
   server = createServer(listener(handle as never, { pool: null, env: {}, ...options } as never))

@@ -3,7 +3,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { pattern } from "@/components/three/pattern"
 import { paint } from "@/components/three/software"
 import Viewer from "@/components/three/viewer"
-import { products } from "@/lib/store"
+import { demo } from "./demo"
+import { products, setCatalog } from "@/lib/store"
+setCatalog(demo)
 
 const pixels = (size: number, fill = 0) => ({
   width: size,

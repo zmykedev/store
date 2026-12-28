@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react"
 import { Logo } from "./brand"
 import { StoreSettings } from "./admin-settings"
 import { Orders } from "./orders"
+import { ProductsAdmin } from "./products"
 
 type Totals = { products: number; orders: number }
 const missing = {
@@ -127,14 +128,11 @@ function Panel({ totals, left }: { totals: Totals; left: () => void }) {
   return (
     <div className="pcol">
       <div className="sum">
-        <span>Productos guardados</span>
-        <span>{totals.products}</span>
-      </div>
-      <div className="sum">
         <span>Pedidos guardados</span>
         <span>{totals.orders}</span>
       </div>
       <Orders />
+      <ProductsAdmin expired={left} />
       <StoreSettings />
       {failed && (
         <p className="err" role="alert">
@@ -151,6 +149,7 @@ function Panel({ totals, left }: { totals: Totals; left: () => void }) {
 export function Admin() {
   const [view, setView] = useState<View>("loading")
   const load = useCallback(async () => setView(await read()), [])
+  const leave = useCallback(() => setView("login"), [])
   useEffect(() => {
     void load()
   }, [load])
@@ -171,9 +170,7 @@ export function Admin() {
         </div>
       )}
       {view === "login" && <Login done={load} />}
-      {typeof view === "object" && "products" in view && (
-        <Panel totals={view} left={() => setView("login")} />
-      )}
+      {typeof view === "object" && "products" in view && <Panel totals={view} left={leave} />}
     </main>
   )
 }

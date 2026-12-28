@@ -78,13 +78,16 @@ export const trackLines = (event: Exclude<Event, "Lead">, lines: Line[]) =>
     value: lines.reduce((sum, l) => sum + priceOf(l) * l.quantity, 0),
     currency: "CLP",
   })
-export const trackProduct = (id: string) =>
+export function trackProduct(id: string) {
+  const product = byId(id)
+  if (!product) return
   track("ViewContent", {
     content_type: "product",
     content_ids: [id],
-    value: byId(id)!.price,
+    value: product.price,
     currency: "CLP",
   })
+}
 /** Pedido guardado, todavía sin pagar: por eso es un contacto y no una compra. */
 export const trackOrder = (total: number) => track("Lead", { value: total, currency: "CLP" })
 /** Para las pruebas. */

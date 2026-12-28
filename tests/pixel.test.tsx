@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, expect, it } from "vitest"
+import { fireEvent, screen } from "@testing-library/react"
+import { show } from "./show"
 import Home from "@/app/page"
 import Pack from "@/app/pack-3-zapatillas-de-agua-unisex/page"
 import Policies from "@/app/politicas/page"
@@ -19,14 +20,8 @@ const events = () =>
     .filter(([kind]) => kind === "track")
     .map(([, name]) => name)
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
-const show = async (page: React.ReactNode) => {
-  const view = render(page)
-  await act(async () => {})
-  return view
-}
 beforeEach(() => {
   features.metaPixel = ID
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 404 }))
 })
 afterEach(() => {
   features.metaPixel = ""

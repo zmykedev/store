@@ -5,6 +5,7 @@ import Pack from "@/app/pack-3-zapatillas-de-agua-unisex/page"
 import PoliciesPage from "@/app/politicas/page"
 import { StoreSettings } from "@/components/admin-settings"
 import { noTerms, type Terms } from "@/lib/terms"
+import { demo } from "./demo"
 // Datos inventados para las pruebas.
 const terms: Terms = {
   seller: {
@@ -19,7 +20,9 @@ const terms: Terms = {
   returns: { paidBy: "customer" },
 }
 const network = (data: unknown, status = 200) => {
-  const mock = vi.fn(async (_url: string, _init?: RequestInit) => Response.json(data, { status }))
+  const mock = vi.fn(async (url: string, _init?: RequestInit) =>
+    url === "/api/catalog" ? Response.json(demo) : Response.json(data, { status }),
+  )
   vi.stubGlobal("fetch", mock)
   return mock
 }
@@ -70,7 +73,7 @@ it("la tienda muestra el botón de WhatsApp con su horario y el envío de cada r
   expect(button).toHaveTextContent("Lunes a viernes, 10:00 a 19:00")
   expect(mock.mock.calls.filter(([url]) => url === "/api/tienda")).toHaveLength(1)
   expect(screen.getByText("Elige tu región para ver el envío.")).toBeVisible()
-  expect(screen.getByText(/Envío a todo Chile: desde \$4.000/)).toBeVisible()
+  expect(await screen.findByText(/Envío a todo Chile: desde \$4.000/)).toBeVisible()
   fireEvent.change(section("envio").getByRole("combobox"), { target: { value: "Magallanes" } })
   expect(screen.getByText("El envío cuesta $9.000 a Magallanes.")).toBeVisible()
   expect(screen.getByText(/Envío a Magallanes: \$9.000/)).toBeVisible()

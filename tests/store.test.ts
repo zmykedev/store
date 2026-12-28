@@ -18,7 +18,10 @@ import {
   suggest,
   canAdd,
   defaultLine,
+  setCatalog,
+  soldOut,
 } from "@/lib/store"
+import { demo } from "./demo"
 const tee = { id: "audio-pro", size: "Grafito", quantity: 1 }
 it("encuentra por categoría, tejido, color y texto sin tildes, y ordena por precio", () => {
   expect(selectProducts()).toEqual(products)
@@ -95,6 +98,32 @@ it("separa variantes y controla duplicados y cotas", () => {
   const full = Array.from({ length: 26 }, () => ({ ...tee }))
   expect(validBag(full)).toBe(false)
   expect(setQuantity(full.slice(0, 25), { ...tee, size: "Negro" }, 1)).toHaveLength(25)
+})
+it("respeta el stock de cada variante", () => {
+  const [first, second, ...rest] = demo
+  const [a, b] = first.variants
+  setCatalog([
+    {
+      ...first,
+      variants: [
+        { ...a, stock: 0 },
+        { ...b, stock: 3 },
+      ],
+    },
+    { ...second, variants: second.variants.map((v) => ({ ...v, stock: 0 })) },
+    ...rest,
+  ])
+  const black = { ...tee, size: "Negro" }
+  expect(defaultLine(products[0])).toEqual(black)
+  expect([soldOut(products[0]), soldOut(products[1])]).toEqual([false, true])
+  expect(addLines([], [tee])).toEqual([])
+  expect(addLines([], [{ ...black, quantity: 5 }])).toEqual([{ ...black, quantity: 3 }])
+  expect(suggest([black], 80000).map((s) => s.product.id)).not.toContain("teclado")
+  localStorage.setItem(
+    "premium-max.v1",
+    JSON.stringify({ bag: [tee, null, 1, { ...black, quantity: 8 }], likes: [] }),
+  )
+  expect(readSession().bag).toEqual([{ ...black, quantity: 3 }])
 })
 it("recupera únicamente productos que siguen disponibles", () => {
   expect(readSession()).toEqual(empty)
