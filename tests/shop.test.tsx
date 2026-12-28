@@ -1,8 +1,8 @@
-import { describe, it, expect, vi } from "vitest"
+import { beforeEach, describe, it, expect, vi } from "vitest"
 import { features } from "@/lib/features"
 import { act, within, render, screen, fireEvent, waitFor } from "@testing-library/react"
 import Home from "@/app/page"
-import { Checkout, PaymentResult } from "@/components/commerce"
+import { forgetTerms } from "@/components/terms"
 import { MAX, readSession } from "@/lib/store"
 const btn = (name: string | RegExp) => screen.getByRole("button", { name })
 const click = (name: string | RegExp) => fireEvent.click(btn(name))
@@ -15,24 +15,20 @@ const close = () => {
 }
 const cards = () => screen.queryAllByRole("article")
 const line = { id: "audio-pro", size: "Grafito", quantity: 1 }
-const network = (data: unknown, status = 200) =>
-  vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(data, { status }))
-const fill = (scope: Pick<typeof screen, "getByLabelText">) => {
-  const set = (label: string, value: string) =>
-    fireEvent.change(scope.getByLabelText(label), { target: { value } })
-  set("Nombre", "Ana Pérez")
-  set("Correo", "ana@correo.cl")
-  set("Región", "Maule")
-  set("Contraseña", "secreta-123")
-}
-const registerForm = () => within(document.getElementById("registro")!)
+beforeEach(() => {
+  forgetTerms()
+  const shipping = { price: 3990, freeFrom: 80000, regions: {}, minDays: 5, maxDays: 10 }
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    Response.json({ whatsapp: "56911112222", shipping }),
+  )
+})
 describe("Viaje de compra", () => {
   it("ajusta cantidades en el carro y calcula el envío", async () => {
     render(<Home />)
     click("Agregar al carro: Audífonos inalámbricos")
     expect(screen.queryByRole("dialog")).toBeNull()
     click("Abrir carro, 1 producto")
-    expect(dialog().getByText("$38.980")).toBeVisible()
+    expect(await dialog().findByText("$38.980")).toBeVisible()
     expect(dialog().getByText("Te faltan $45.010 para el envío gratis.")).toBeVisible()
     hit("Agregar uno: Audífonos inalámbricos")
     hit("Agregar uno: Audífonos inalámbricos")
@@ -40,60 +36,6 @@ describe("Viaje de compra", () => {
     hit("Quitar uno: Audífonos inalámbricos")
     expect(readSession().bag[0].quantity).toBe(2)
     await close()
-  })
-  it("compra con registro y pago de ejemplo", async () => {
-    localStorage.setItem("premium-max.v1", JSON.stringify({ bag: [line], likes: [] }))
-    render(<Home />)
-    click("Abrir carro, 1 producto")
-    expect(dialog().getByText("Carro")).toHaveAttribute("aria-current", "step")
-    hit("Continuar con la compra")
-    expect(dialog().getByText("Registro")).toHaveAttribute("aria-current", "step")
-    fill(dialog())
-    hit("Crear cuenta")
-    expect(dialog().getByText("Creando cuenta…")).toHaveAttribute("aria-busy", "true")
-    hit("Creando cuenta…")
-    await screen.findByText("Revisa tu compra", {}, { timeout: 2000 })
-    expect(dialog().queryByText("Registro")).toBeNull()
-    expect(dialog().getByText("1 producto")).toBeVisible()
-    expect(dialog().getByText("Maule")).toBeVisible()
-    expect(dialog().getByText("ana@correo.cl")).toBeVisible()
-    const fetch = network({ preview: true })
-    hit("Confirmar compra de ejemplo")
-    expect(await screen.findByText("Compra de ejemplo lista")).toBeVisible()
-    expect(fetch).toHaveBeenCalledWith("/api/checkout", expect.objectContaining({ method: "POST" }))
-    hit("Volver a la tienda")
-    await closed()
-    expect(readSession().bag).toEqual([])
-    expect(JSON.stringify({ ...localStorage })).not.toContain("secreta")
-    click("Abrir carro, 0 productos")
-    expect(dialog().getByText(/Tu carro está vacío/)).toBeVisible()
-    hit("Ver productos")
-    await closed()
-    fireEvent.click(screen.getAllByRole("button", { name: "Hola, Ana" })[0])
-    hit("Ver productos")
-    await closed()
-    click("Agregar al carro: Mouse inalámbrico")
-    click("Abrir carro, 1 producto")
-    hit("Ir a pagar")
-    expect(dialog().getByText("Revisa tu compra")).toBeVisible()
-  })
-  it("muestra los errores del registro y los limpia al corregir", async () => {
-    render(<Home />)
-    fireEvent.click(screen.getAllByRole("button", { name: "Registrarse" })[0])
-    hit("Crear cuenta")
-    expect(dialog().getAllByRole("alert")).toHaveLength(4)
-    expect(dialog().getByLabelText(/Correo/)).toBeInvalid()
-    fireEvent.change(dialog().getByLabelText(/Nombre/), { target: { value: "Ana" } })
-    expect(dialog().getAllByRole("alert")).toHaveLength(3)
-    await close()
-  })
-  it("registra desde la sección sin abrir un panel", async () => {
-    render(<Home />)
-    fill(registerForm())
-    fireEvent.click(registerForm().getByRole("button", { name: "Crear cuenta" }))
-    expect(await screen.findByText("Hola, Ana.", {}, { timeout: 2000 })).toBeVisible()
-    expect(screen.queryByRole("dialog")).toBeNull()
-    expect(screen.getByText("Región elegida: Maule.")).toBeVisible()
   })
   it("filtra por categoría, favoritos y texto, y ordena", () => {
     render(<Home />)
@@ -190,12 +132,13 @@ describe("Viaje de compra", () => {
       vi.useRealTimers()
     }
   })
-  it("compra ahora, vuelve al carro, suma una sugerencia y elimina", () => {
+  it("compra ahora, vuelve al carro, suma una sugerencia y elimina", async () => {
     render(<Home />)
     click("Comprar ahora")
-    expect(dialog().getByText("Crea tu cuenta")).toBeVisible()
+    expect(dialog().getByText("¿Dónde lo enviamos?")).toBeVisible()
     hit("Volver al carro")
     expect(readSession().bag).toEqual([line])
+    await dialog().findByText("Puedes sumar")
     hit("Sumar al carro: Teclado compacto")
     expect(dialog().getByText("Te faltan $20 para el envío gratis.")).toBeVisible()
     expect(dialog().getAllByText("Con este, el envío es gratis")).toHaveLength(2)
@@ -204,15 +147,6 @@ describe("Viaje de compra", () => {
     expect(dialog().queryByText("Puedes sumar")).toBeNull()
     hit("Eliminar del carro: Teclado compacto, Español")
     expect(readSession().bag.map((l) => l.id)).toEqual(["audio-pro", "organizador"])
-  })
-  it("volver al carro durante el registro no salta al pago", async () => {
-    render(<Home />)
-    click("Comprar ahora")
-    fill(dialog())
-    hit("Crear cuenta")
-    hit("Volver al carro")
-    expect(await screen.findByText("Ir a pagar", {}, { timeout: 2000 })).toBeVisible()
-    expect(dialog().getByText("Tu carro")).toBeVisible()
   })
   it("lleva la foto al carro y la retira al terminar", () => {
     const trips: { onfinish?: () => void; oncancel?: () => void }[] = []
@@ -251,52 +185,5 @@ describe("Viaje de compra", () => {
     render(<Home />)
     click("Agregar al carro: Mouse inalámbrico")
     expect(btn("Abrir carro, 1 producto")).toBeVisible()
-  })
-  it("muestra un error recuperable si no responde el proveedor", async () => {
-    const done = vi.fn()
-    const fetch = network({}, 502)
-    render(<Checkout bag={[line]} region="Maule" mail="ana@correo.cl" done={done} />)
-    click("Confirmar compra de ejemplo")
-    expect(await screen.findByRole("alert")).toHaveTextContent(/No pudimos/)
-    fetch.mockRejectedValueOnce(Error("offline"))
-    click("Confirmar compra de ejemplo")
-    expect(await screen.findByRole("alert")).toBeVisible()
-    expect(done).not.toHaveBeenCalled()
-  })
-  it("termina la demostración si el servidor de la tienda no está publicado", async () => {
-    const done = vi.fn()
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("<html></html>", { status: 404 }))
-    render(<Checkout bag={[line]} region="Maule" mail="ana@correo.cl" done={done} />)
-    click("Confirmar compra de ejemplo")
-    await waitFor(() => expect(done).toHaveBeenCalledOnce())
-    expect(screen.queryByRole("alert")).toBeNull()
-  })
-  it("descarta el resultado del pago si se cierra el panel antes", async () => {
-    const done = vi.fn()
-    let answer = (_: Response) => {}
-    vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise((r) => (answer = r)))
-    const view = render(<Checkout bag={[line]} region="Maule" mail="ana@correo.cl" done={done} />)
-    click("Confirmar compra de ejemplo")
-    view.unmount()
-    answer(Response.json({ preview: true }))
-    await new Promise((r) => setTimeout(r, 20))
-    expect(done).not.toHaveBeenCalled()
-  })
-  it("descarta el estado de retorno sin verificar", async () => {
-    history.replaceState(null, "", "/?retorno=1&status=approved")
-    render(<Home />)
-    expect(await screen.findByText(/No se confirmó/)).toBeVisible()
-    hit("Volver a la tienda")
-    expect(location.search).toBe("")
-  })
-  it.each([
-    ["approved", /confirmó el pago/],
-    ["pending", /no está aprobado/],
-  ])("confirma el estado %s en servidor", async (status, text) => {
-    history.replaceState(null, "", "/?retorno=1&payment_id=345&ref=uuid")
-    const mock = network({ status })
-    render(<PaymentResult back={vi.fn()} />)
-    expect(await screen.findByText(text)).toBeVisible()
-    expect(mock).toHaveBeenCalledWith("/api/payment?id=345&ref=uuid")
   })
 })

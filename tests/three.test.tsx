@@ -15,8 +15,11 @@ it.each(products.filter((p) => p.shape))(
   (p) => {
     const parts = pattern(p)
     expect(parts.length).toBeGreaterThanOrEqual(3)
-    parts.forEach(part => part.computeBoundingBox())
-    expect(Math.max(...parts.map(part => part.boundingBox!.max.z)) - Math.min(...parts.map(part => part.boundingBox!.min.z))).toBeGreaterThan(0.5)
+    parts.forEach((part) => part.computeBoundingBox())
+    expect(
+      Math.max(...parts.map((part) => part.boundingBox!.max.z)) -
+        Math.min(...parts.map((part) => part.boundingBox!.min.z)),
+    ).toBeGreaterThan(0.5)
     for (const mesh of parts) {
       mesh.computeBoundingBox()
       const bounds = mesh.boundingBox!

@@ -8,7 +8,7 @@ it("publica una vista previa adaptable en español", () => {
   expect(viewport.width).toBe("device-width")
   expect(renderToStaticMarkup(<Layout>prueba</Layout>)).toContain('lang="es-CL"')
 })
-it("sirve las rutas y no da acceso anónimo a la API", async () => {
+it("sirve las rutas y responde 404 a lo que no existe", async () => {
   const page = (path: string) => worker.fetch(new Request("https://example.com" + path), {} as Bindings)
   expect(await (await page("/")).text()).toBe("store")
   expect(await (await page("/avance/")).text()).toBe("board")
@@ -16,5 +16,5 @@ it("sirve las rutas y no da acceso anónimo a la API", async () => {
   expect(await (await page("/pack-3-zapatillas-de-agua-unisex/")).text()).toBe("pack")
   expect(await (await page("/pack-3-zapatillas-de-agua-unisex")).text()).toBe("pack")
   expect((await page("/desconocida")).status).toBe(404)
-  expect((await page("/api/checkout")).status).toBe(401)
+  expect((await page("/api/checkout")).status).toBe(404)
 })

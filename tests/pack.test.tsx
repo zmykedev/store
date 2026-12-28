@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import Home from "@/app/page"
+import { forgetTerms } from "@/components/terms"
 import Pack, { metadata } from "@/app/pack-3-zapatillas-de-agua-unisex/page"
 import {
   FOOT,
@@ -14,17 +15,7 @@ import {
   recommend,
   singleSize,
 } from "@/lib/pack"
-import {
-  MAX,
-  addLines,
-  byId,
-  delivery,
-  readSession,
-  suggest,
-  total,
-  validBag,
-  validLine,
-} from "@/lib/store"
+import { MAX, addLines, byId, readSession, suggest, validBag, validLine } from "@/lib/store"
 
 const KEY = "premium-max.v1"
 const store = (bag: unknown) => localStorage.setItem(KEY, JSON.stringify({ bag, likes: [] }))
@@ -63,19 +54,18 @@ describe("Reglas del pack", () => {
     expect(bag).toEqual([line(small, 2), line(large)])
     expect(validBag(bag)).toBe(true)
   })
-  it("cobra el envío hasta llegar a $80.000", () => {
-    expect(delivery([line(small)])).toBe(3990)
-    expect(total([line(small)])).toBe(38980)
-    expect(total([line(small), line(large)])).toBe(73970)
-    expect(total([line(small, 2), line(large)])).toBe(104970)
-  })
   it("no sugiere sumarlo directo, porque hay que elegir tallas", () => {
     const bag = [{ id: "audio-pro", size: "Grafito", quantity: 1 }]
     expect(byId(PACK_ID)!.sku).toBe("ZAP-AGUA-NEG")
-    expect(suggest(bag).map((s) => s.product.id)).not.toContain(PACK_ID)
+    expect(suggest(bag, 80000).map((s) => s.product.id)).not.toContain(PACK_ID)
   })
 })
 describe("Landing del pack", () => {
+  beforeEach(() => {
+    forgetTerms()
+    const shipping = { price: 3990, freeFrom: 80000, regions: {}, minDays: 10, maxDays: 20 }
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ shipping }))
+  })
   it("tiene su título y descripción para buscadores", () => {
     expect(metadata.title).toBe("Zapatillas de Agua Unisex para Playa y Piscina, 1 par o pack de 3")
     expect(metadata.description).toContain("$34.990")
@@ -95,7 +85,7 @@ describe("Landing del pack", () => {
       expect(screen.getByText("Pie de hasta 23,6 cm")).toBeVisible()
     },
   )
-  it("agrega dos packs distintos y los muestra por separado en el carro", () => {
+  it("agrega dos packs distintos y los muestra por separado en el carro", async () => {
     render(<Pack />)
     pickAll(...small)
     click("Agregar al carro")
@@ -105,7 +95,7 @@ describe("Landing del pack", () => {
     expect(readSession().bag).toEqual([line(small), line(large)])
     expect(dialog().getByText("3 pares, tallas 36-37, 36-37 y 38-39")).toBeVisible()
     expect(dialog().getByText("3 pares, tallas 40-41, 42-43 y 44-45")).toBeVisible()
-    expect(dialog().getByText("$73.970")).toBeVisible()
+    expect(await dialog().findByText("$73.970")).toBeVisible()
     fireEvent.click(dialog().getByRole("button", { name: /^Agregar uno: .*tallas 40-41/ }))
     expect(dialog().getByText("Tu envío es gratis.")).toBeVisible()
     fireEvent.click(dialog().getByRole("button", { name: /^Eliminar del carro: .*tallas 36-37/ }))
@@ -113,7 +103,7 @@ describe("Landing del pack", () => {
     fireEvent.click(dialog().getByRole("button", { name: /^Eliminar del carro/ }))
     expect(dialog().getByRole("link", { name: "Ver productos" })).toHaveAttribute("href", "/#productos")
   })
-  it("vende 1 par con una sola talla, más caro por par que el pack", () => {
+  it("vende 1 par con una sola talla, más caro por par que el pack", async () => {
     expect(SINGLE_PRICE * PAIRS).toBeGreaterThan(PACK_PRICE)
     render(<Pack />)
     click(/^1 par/)
@@ -124,7 +114,7 @@ describe("Landing del pack", () => {
     click("Comprar ahora")
     expect(readSession().bag).toEqual([{ id: PACK_ID, size: singleSize("40-41"), quantity: 1 }])
     expect(dialog().getByText("1 par, talla 40-41")).toBeVisible()
-    expect(dialog().getByText("$18.980")).toBeVisible()
+    expect(await dialog().findByText("$18.980")).toBeVisible()
   })
   it("conserva las tallas al cambiar entre 1 par y el pack", () => {
     render(<Pack />)
