@@ -111,11 +111,32 @@ export function Steps({ now, registered }: { now: string; registered: boolean })
     </ol>
   )
 }
+/** Botón para volver a comprar: cierra el panel o, si la página no tiene el catálogo, lleva a la tienda. */
+export function Leave({
+  href,
+  close,
+  children,
+}: {
+  href?: string
+  close: () => void
+  children: string
+}) {
+  return href ? (
+    <a className="go press" href={href}>
+      {children}
+    </a>
+  ) : (
+    <button type="button" className="go press" onClick={close}>
+      {children}
+    </button>
+  )
+}
 export function Bag({
   bag,
   update,
   add,
   close,
+  catalog,
   proceed,
   registered,
 }: {
@@ -123,6 +144,7 @@ export function Bag({
   update: (line: Line, n: number) => void
   add: (product: Product) => void
   close: () => void
+  catalog?: string
   proceed: () => void
   registered: boolean
 }) {
@@ -130,9 +152,9 @@ export function Bag({
     return (
       <div className="pcol">
         <p>Tu carro está vacío. Elige un producto y toca “Agregar al carro”.</p>
-        <button type="button" className="go press" onClick={close}>
+        <Leave href={catalog} close={close}>
           Ver productos
-        </button>
+        </Leave>
       </div>
     )
   const ideas = suggest(bag)
@@ -142,6 +164,8 @@ export function Bag({
     <div className="pcol">
       {bag.map((line) => {
         const product = byId(line.id)!
+        // Dos packs con tallas distintas se llaman igual: el lector de pantalla necesita las tallas.
+        const label = product.page ? product.name + ", " + line.size : product.name
         return (
           <div className="line" key={lineKey(line)}>
             <img src={imageOf(product)} alt="" />
@@ -161,7 +185,7 @@ export function Bag({
             <div className="qty">
               <button
                 type="button"
-                aria-label={"Quitar uno: " + product.name}
+                aria-label={"Quitar uno: " + label}
                 onClick={() => update(line, line.quantity - 1)}
               >
                 −
@@ -169,7 +193,7 @@ export function Bag({
               <span>{line.quantity}</span>
               <button
                 type="button"
-                aria-label={"Agregar uno: " + product.name}
+                aria-label={"Agregar uno: " + label}
                 disabled={line.quantity === MAX}
                 onClick={() => update(line, line.quantity + 1)}
               >

@@ -1,4 +1,5 @@
 import type { Product } from "./store"
+import { PACK_ID, PACK_PAGE, packSizes } from "./pack.ts"
 export const demoProducts: Product[] = [
   { id:"audio-pro", name:"Audífonos inalámbricos", category:"Tecnología", color:"Grafito", hex:"#333b3b", price:34990, sizes:["Grafito","Negro"], cut:"Audio", fabric:"Conectividad Bluetooth · almohadillas acolchadas · diseño plegable", shape:"headphones", description:"Audio para acompañar tu día. Diadema ajustable, controles integrados y diseño cómodo para transportar." },
   { id:"teclado", name:"Teclado compacto", category:"Tecnología", color:"Verde bosque", hex:"#365b48", price:44990, sizes:["Español","Inglés"], cut:"Escritorio", fabric:"Formato compacto · conexión inalámbrica · teclas de perfil alto", description:"Mayor espacio sobre el escritorio, con un formato compacto y una distribución práctica para estudiar o trabajar." },
@@ -9,4 +10,5 @@ export const demoProducts: Product[] = [
   { id:"mouse", name:"Mouse inalámbrico", category:"Oficina", color:"Negro", hex:"#202525", price:12990, sizes:["Negro"], cut:"Ergonomía", fabric:"Conexión inalámbrica · sensor óptico · diseño compacto", description:"Un accesorio discreto y práctico para acompañar tu notebook en casa o en movimiento." },
   { id:"soporte", name:"Soporte para notebook", category:"Oficina", color:"Aluminio", hex:"#bfc5c9", price:19990, sizes:["Hasta 15.6”","Hasta 17”"], cut:"Escritorio", fabric:"Aleación de aluminio · estructura plegable · apoyos antideslizantes", description:"Eleva la pantalla de tu equipo y libera espacio para una configuración de escritorio más ordenada." },
   { id:"organizador", name:"Estuche de viaje", category:"Accesorios", color:"Gris oscuro", hex:"#51595a", price:9990, sizes:["Única"], cut:"Viaje", fabric:"Poliéster · cierre de cremallera · divisiones interiores", description:"Tus cables y accesorios pequeños siempre en un mismo lugar, gracias a su formato liviano y fácil de llevar." },
+  { id:PACK_ID, sku:"ZAP-AGUA-NEG-PACK3", page:PACK_PAGE, name:"Pack Familiar 3 Pares de Zapatillas de Agua Unisex", category:"Verano", color:"Negro", hex:"#1d1f1f", price:34990, sizes:packSizes, cut:"Playa y piscina", fabric:"Tela de secado rápido · suela antideslizante · tallas 36 a 45", description:"3 pares livianos para playa, río y piscina. Tú eliges las tallas." },
 ]

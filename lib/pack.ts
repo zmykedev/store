@@ -1,0 +1,28 @@
+/** Datos y reglas del pack de tres zapatillas de agua. Lo usan el catálogo, la landing y el Worker. */
+export const PACK_ID = "pack-zapatillas-agua"
+export const PACK_PAGE = "/pack-3-zapatillas-de-agua-unisex/"
+export const PAIRS = 3
+/** Tallas de menor a mayor, con el largo máximo de pie en centímetros. */
+export const fits = [
+  { name: "36-37", cm: 23.6 },
+  { name: "38-39", cm: 24.8 },
+  { name: "40-41", cm: 26.1 },
+  { name: "42-43", cm: 27.3 },
+  { name: "44-45", cm: 28.4 },
+]
+export const FOOT = { min: 22, max: fits[fits.length - 1].cm, start: 25.5 }
+export const centimeters = (cm: number) => cm.toFixed(1).replace(".", ",") + " cm"
+/** Primera talla cuyo largo es igual o mayor al del pie. */
+export const recommend = (cm: number) => (fits.find((f) => f.cm >= cm) ?? fits[fits.length - 1]).name
+/**
+ * Las tres tallas en una sola variante, ordenadas de menor a mayor: elegir las mismas tallas en otro
+ * orden es el mismo pack. Este texto se guarda en los carros: si cambia, los packs guardados dejan de valer.
+ */
+export function packSize(sizes: string[]) {
+  const [a, b, c] = [...sizes].sort()
+  return `Tallas ${a}, ${b} y ${c}`
+}
+/** Todas las combinaciones posibles; así el pack se valida igual que cualquier otra variante. */
+export const packSizes = fits.flatMap((a, i) =>
+  fits.slice(i).flatMap((b, j) => fits.slice(i + j).map((c) => packSize([a.name, b.name, c.name]))),
+)

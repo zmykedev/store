@@ -6,6 +6,7 @@ export const categories = [
   "Organización",
   "Oficina",
   "Accesorios",
+  "Verano",
 ] as const
 export type Category = (typeof categories)[number]
 export type Product = {
@@ -19,6 +20,9 @@ export type Product = {
   cut: string
   description: string
   fabric: string
+  sku?: string
+  /** Página propia para elegir opciones. Estos productos no se agregan directo desde la tienda. */
+  page?: string
   shape?: "headphones" | "tumbler" | "lamp" | "speaker"
 }
 export const products: Product[] = demoProducts
@@ -118,7 +122,7 @@ export const addedTo = (before: Line[], after: Line[], lines: Line[]) =>
 export function suggest(bag: Line[]) {
   const missing = FREE_FROM - subtotal(bag)
   if (!bag.length || missing <= 0) return []
-  const out = products.filter((p) => !bag.some((l) => l.id === p.id))
+  const out = products.filter((p) => !p.page && !bag.some((l) => l.id === p.id))
   const enough = out.filter((p) => p.price >= missing).sort((a, b) => a.price - b.price)
   const low = out.filter((p) => p.price < missing).sort((a, b) => b.price - a.price)
   return [...enough, ...low].slice(0, 2).map((product) => ({ product, free: product.price >= missing }))
