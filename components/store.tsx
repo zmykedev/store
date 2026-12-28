@@ -1,83 +1,69 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Dialog } from "@base-ui/react/dialog"
-import { PackageOpen, X } from "lucide-react"
-import { Button } from "./ui/button"
 import {
-  categories,
-  defaults,
+  addLines,
+  byId,
+  checkAccount,
   empty,
-  lineKey,
   products,
   readSession,
   setQuantity,
   units,
-  type Category,
+  type Account,
+  type AccountErrors,
   type Line,
-  type Product,
 } from "@/lib/store"
 import {
-  Collection,
-  FilterContent,
+  Categories,
+  Detail,
+  Faq,
   Footer,
   Header,
   Hero,
-  Lookbook,
-  MenuContent,
-  Results,
-  SearchContent,
-  type Panel,
+  Products,
+  Sets,
+  Shipping,
+  type Tab,
 } from "./catalog"
-import { Bag, Checkout, Detail, Empty, PaymentResult } from "./commerce"
-const titles: Record<Panel, string> = {
-  menu: "Menú",
-  search: "Buscar",
+import { Bag, Checkout, PaymentResult, Register, RegisterForm } from "./commerce"
+const titles = {
   bag: "Tu carrito",
-  checkout: "Resumen de compra",
-  filters: "Filtros",
-  brand: "Premium Store Max",
-  shipping: "Envíos",
-  returns: "Cambios",
-  lookbook: "Inspiración",
-  likes: "Favoritos",
+  register: "Crea tu cuenta",
+  welcome: "Tu cuenta está lista",
+  checkout: "Revisa tu compra",
+  done: "Compra de ejemplo lista",
   payment: "Estado del pago",
 }
-const articles = {
-  brand: (
-    <>
-      <p>
-        Premium Store Max reúne productos para el día a día en una sola tienda.
-        Explora distintas categorías y encuentra lo que necesitas, todo desde un único catálogo.
-      </p>
-      <p className="sub">Vista previa del comercio online de Premium Store Max.</p>
-    </>
-  ),
-  shipping: (
-    <p>
-      En esta demostración, el envío dentro de Chile se estima en $3.990 y es gratis desde $80.000. No se
-      realizan despachos reales.
-    </p>
-  ),
-  returns: (
-    <p>
-      Durante la vista previa puedes quitar productos y ajustar las variantes y cantidades desde el carrito. La política de
-      cambios y devoluciones se publicará antes de abrir las ventas.
-    </p>
-  ),
-}
+type Panel = keyof typeof titles
+const blank: Account = { nombre: "", correo: "", region: "", clave: "" }
 export function Store() {
-  const [panel, open] = useState<Panel | { product: Product; model: boolean } | null>(null)
+  // `panel` se conserva al cerrar para que el contenido no cambie durante la salida.
+  const [panel, setPanel] = useState<Panel>("bag")
+  const [isOpen, setOpen] = useState(false)
   const [session, setSession] = useState(empty)
   const [ready, setReady] = useState(false)
-  const [demo, setDemo] = useState(false)
-  const [category, choose] = useState<Category>(categories[0])
-  const [filters, apply] = useState(defaults)
+  const [tab, setTab] = useState<Tab>("Todo")
+  const [query, setQuery] = useState("")
+  const [selected, select] = useState(products[0].id)
+  const [form, setForm] = useState(blank)
+  const [errors, setErrors] = useState<AccountErrors>({})
+  const [busy, setBusy] = useState(false)
+  const [user, setUser] = useState("")
+  const closeButton = useRef<HTMLButtonElement>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // Lo que sigue al registro depende de lo que esté abierto cuando termina, no cuando empieza.
+  const after = useRef<Panel | null>(null)
   const { bag, likes } = session
+  const open = (next: Panel) => {
+    setPanel(next)
+    setOpen(true)
+  }
   useEffect(() => {
     setSession(readSession())
-    try { setDemo(localStorage.getItem("premium-max.demo") === "yes") } catch {}
     setReady(true)
     if (new URLSearchParams(location.search).has("retorno")) open("payment")
+    return () => clearTimeout(timer.current)
   }, [])
   useEffect(() => {
     if (ready)
@@ -87,28 +73,39 @@ export function Store() {
         /* El almacenamiento puede estar bloqueado. */
       }
   }, [ready, session])
-  const enableDemo = () => {
-    setDemo(true)
-    try { localStorage.setItem("premium-max.demo", "yes") } catch {}
-  }
-  const disableDemo = () => {
-    setDemo(false)
-    open(null)
-    try { localStorage.removeItem("premium-max.demo") } catch {}
-  }
+  useEffect(() => {
+    if (isOpen) closeButton.current?.focus({ preventScroll: true })
+  }, [isOpen, panel])
   const close = () => {
     if (panel === "payment") history.replaceState({}, "", "/")
-    open(null)
+    after.current = null
+    setOpen(false)
   }
-  const browse = (c: Category) => {
-    close()
-    choose(c)
-    apply(defaults)
-    requestAnimationFrame(() => document.getElementById("coleccion")?.scrollIntoView())
+  const openAccount = () => {
+    after.current = "welcome"
+    open(user ? "welcome" : "register")
   }
-  const view = (product: Product, model = false) => {
-    enableDemo()
-    open({ product, model })
+  const proceed = () => {
+    after.current = "checkout"
+    open(user ? "checkout" : "register")
+  }
+  const change = (key: keyof Account, value: string) => {
+    setForm((f) => ({ ...f, [key]: value }))
+    setErrors((e) => ({ ...e, [key]: undefined }))
+  }
+  // Registro de demostración: no hay servidor de cuentas y la contraseña se descarta al terminar.
+  const submit = () => {
+    if (busy) return
+    const found = checkAccount(form)
+    setErrors(found)
+    if (Object.keys(found).length) return
+    setBusy(true)
+    timer.current = setTimeout(() => {
+      setBusy(false)
+      setUser(form.nombre.trim().split(/\s+/)[0])
+      setForm((f) => ({ ...f, clave: "" }))
+      if (after.current) open(after.current)
+    }, 900)
   }
   const save = (id: string) =>
     setSession((s) => ({
@@ -117,110 +114,117 @@ export function Store() {
     }))
   const update = (line: Line, n: number) =>
     setSession((s) => ({ ...s, bag: setQuantity(s.bag, line, n) }))
-  const add = (line: Line) => {
-    const found = bag.find((l) => lineKey(l) === lineKey(line))
-    update(line, (found?.quantity ?? 0) + 1)
+  const add = (lines: Line[]) => setSession((s) => ({ ...s, bag: addLines(s.bag, lines) }))
+  const addAndOpen = (lines: Line[]) => {
+    add(lines)
     open("bag")
   }
-  const listProps = { likes, save, view }
-  const preview = () => { enableDemo(); browse("Todo") }
-  const all = () => browse("Todo")
-  const content = () => {
-    if (!panel) return null
-    if (typeof panel !== "string")
-      return (
-        <Detail
-          key={panel.product.id}
-          product={panel.product}
-          start3D={panel.model}
-          add={add}
-          save={save}
-          likes={likes}
-          bag={bag}
-        />
-      )
-    if (!demo && ["likes", "bag", "checkout", "search", "filters", "lookbook"].includes(panel))
-      return <div className="empty"><PackageOpen size={44}/><p>El inventario real aún no está cargado.</p><Button className="action" onClick={preview}>Explorar catálogo de muestra</Button></div>
-    switch (panel) {
-      case "likes":
-        return likes.length ? (
-          <Results {...listProps} items={products.filter((p) => likes.includes(p.id))} />
-        ) : (
-          <Empty favorites browse={all} />
-        )
-      case "bag":
-        return <Bag bag={bag} update={update} proceed={() => open("checkout")} browse={all} />
-      case "checkout":
-        return <Checkout bag={bag} back={() => open("bag")} />
-      case "payment":
-        return <PaymentResult back={close} />
-      case "search":
-        return <SearchContent {...listProps} />
-      case "filters":
-        return (
-          <FilterContent
-            filters={filters}
-            apply={(f) => {
-              apply(f)
-              close()
-            }}
-            category={category}
-          />
-        )
-      case "menu":
-        return <MenuContent open={open} browse={browse} likeCount={likes.length} />
-      case "lookbook":
-        return <Lookbook view={view} />
-      default:
-        return <div className="article">{articles[panel]}</div>
-    }
+  const account = user ? "Hola, " + user : "Registrarse"
+  const formProps = { form, errors, busy, change, submit }
+  const content = {
+    bag: () => <Bag bag={bag} update={update} proceed={proceed} registered={!!user} />,
+    register: () => <RegisterForm {...formProps} />,
+    welcome: () => (
+      <div className="pcol">
+        <p>Hola, {user}. Ya puedes comprar con tu cuenta.</p>
+        <button type="button" className="go press" onClick={close}>
+          Ver productos
+        </button>
+      </div>
+    ),
+    checkout: () => (
+      <Checkout
+        bag={bag}
+        region={form.region || "Todo Chile"}
+        mail={form.correo}
+        done={() => {
+          setSession((s) => ({ ...s, bag: [] }))
+          open("done")
+        }}
+      />
+    ),
+    done: () => (
+      <div className="pcol">
+        <p>Así se verá el final de la compra. No se cobró nada y no se enviará ningún producto.</p>
+        <button type="button" className="go press" onClick={close}>
+          Volver a la tienda
+        </button>
+      </div>
+    ),
+    payment: () => <PaymentResult back={close} />,
   }
-  const detail = !!panel && typeof panel === "object"
-  const title = detail ? panel.product.name : panel ? titles[panel] : ""
   return (
-    <div id="inicio">
-      <Header quantity={demo ? units(bag) : 0} likeCount={demo ? likes.length : 0} open={open} browse={browse} />
+    <div className="pg">
+      <a className="skip" href="#productos">
+        Saltar al catálogo
+      </a>
+      <Header
+        quantity={units(bag)}
+        account={account}
+        openAccount={openAccount}
+        openBag={() => open("bag")}
+      />
       <main>
-        <Hero browse={demo ? browse : preview} view={view} demo={demo}/>
-        {demo ? <>
-        <div className="demo-notice" role="status"><span>Catálogo de demostración · Imágenes y precios ilustrativos</span><button onClick={disableDemo}>Volver al catálogo real</button></div>
-        <Collection
-          category={category}
-          choose={choose}
-          filters={filters}
-          open={open}
-          clear={all}
-          {...listProps}
+        <Hero account={account} openAccount={openAccount} />
+        <Categories
+          pick={(c) => {
+            setTab(c)
+            setQuery("")
+          }}
         />
-        </> : <section id="coleccion" className="collection" aria-label="Catálogo">
-          <div className="collection-top"><h2>Explora por categoría</h2></div>
-          <div className="warehouse-categories">
-            {categories.filter(c => c !== "Todo").map((c, i) => <button key={c} onClick={() => { enableDemo(); browse(c) }}><img src={["/images/audio-pro.webp","/images/lampara.webp","/images/cesta.webp","/images/teclado.webp","/images/organizador.webp"][i]} alt=""/><strong>{c}</strong><span>Ver muestra</span></button>)}
-          </div>
-          <div className="catalog-empty"><PackageOpen size={30}/><div><h3>Catálogo real pendiente</h3><p>Explora el catálogo de muestra mientras incorporamos el inventario de Premium Store Max.</p></div><Button className="action" onClick={preview}>Explorar catálogo de muestra</Button></div>
-        </section>}
+        <Products
+          tab={tab}
+          pick={setTab}
+          query={query}
+          search={setQuery}
+          likes={likes}
+          save={save}
+          bag={bag}
+          add={(line) => add([line])}
+          view={select}
+        />
+        <Detail
+          product={byId(selected)!}
+          view={select}
+          bag={bag}
+          add={(line) => addAndOpen([line])}
+        />
+        <Sets addAll={addAndOpen} />
+        <Shipping region={form.region} choose={(r) => change("region", r)} />
+        <Register user={user} {...formProps} />
+        <Faq />
       </main>
-      <Footer open={open} />
+      <Footer />
       <Dialog.Root
-        open={!!panel}
+        open={isOpen}
         onOpenChange={(active) => {
           if (!active) close()
         }}
       >
         <Dialog.Portal>
-          <Dialog.Backdrop className="veil" />
-          <Dialog.Popup
-            className={"sheet " + (detail ? "item-sheet" : panel === "lookbook" ? "look-sheet" : "")}
-            key={title}
-          >
-            <div className="sheet-head">
-              <Dialog.Title className={detail ? "sr-only" : ""}>{title}</Dialog.Title>
-              <Dialog.Close className="icon" aria-label="Cerrar">
-                <X />
-              </Dialog.Close>
-            </div>
-            <div className="sheet-content">{content()}</div>
-          </Dialog.Popup>
+          <Dialog.Backdrop className="scrim" />
+          <Dialog.Viewport className="dlg">
+            <Dialog.Popup className="panel" initialFocus={closeButton}>
+              <div className="ptop">
+                <Dialog.Title className="ptit">{titles[panel]}</Dialog.Title>
+                <Dialog.Close ref={closeButton} className="x press" aria-label="Cerrar">
+                  <svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  >
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </svg>
+                </Dialog.Close>
+              </div>
+              {content[panel]()}
+            </Dialog.Popup>
+          </Dialog.Viewport>
         </Dialog.Portal>
       </Dialog.Root>
     </div>

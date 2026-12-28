@@ -4,7 +4,6 @@ import {
   validBag,
   readSession,
   empty,
-  defaults,
   selectProducts,
   products,
   money,
@@ -15,20 +14,40 @@ import {
   setQuantity,
   lineKey,
   MAX,
+  addLines,
+  canAdd,
+  defaultLine,
+  checkAccount,
 } from "@/lib/store"
 import { plan, progress, combine, validTask } from "@/lib/tasks"
 const tee = { id: "audio-pro", size: "Grafito", quantity: 1 }
-it("encuentra por categoría, talla, tejido, color y texto sin tildes", () => {
+it("encuentra por categoría, tejido, color y texto sin tildes, y ordena por precio", () => {
   expect(selectProducts()).toEqual(products)
   expect(selectProducts("Hogar")).toHaveLength(2)
-  expect(selectProducts("Todo", defaults, "lampara")[0].id).toBe("lampara")
-  expect(selectProducts("Todo", defaults, "  SALVIA ")).toEqual([products[1]])
-  expect(selectProducts("Accesorios", { ...defaults, size: "Negro" })).toHaveLength(0)
-  expect(selectProducts("Todo", { ...defaults, size: "Negro" })).toHaveLength(2)
-  expect(selectProducts("Todo", { ...defaults, max: 10000 })).toEqual([products[6]])
-  expect(selectProducts("Todo", { ...defaults, sort: "Precio más bajo" })[0].id).toBe("organizador")
-  expect(selectProducts("Todo", { ...defaults, sort: "Precio más alto" })[0].id).toBe("teclado")
+  expect(selectProducts("Todo", "Destacados", "lampara")[0].id).toBe("lampara")
+  expect(selectProducts("Todo", "Destacados", "  SALVIA ").map((p) => p.id)).toEqual(["termo"])
+  expect(selectProducts("Accesorios", "Destacados", "salvia")).toHaveLength(0)
+  expect(selectProducts("Todo", "Menor precio")[0].id).toBe("organizador")
+  expect(selectProducts("Todo", "Mayor precio")[0].id).toBe("teclado")
   expect(selectProducts()[0]).toBe(products[0])
+})
+it("agrega varias líneas sin superar el límite por variante", () => {
+  const lines = products.slice(0, 2).map(defaultLine)
+  const bag = addLines(addLines([], lines), [lines[0]])
+  expect(bag.map((l) => l.quantity)).toEqual([2, 1])
+  const full = [{ ...lines[0], quantity: MAX }]
+  expect(canAdd(full, lines[0])).toBe(false)
+  expect(canAdd(full, lines[1])).toBe(true)
+})
+it("valida los cuatro datos del registro", () => {
+  const good = { nombre: "Ana", correo: "ana@correo.cl", region: "Maule", clave: "12345678" }
+  expect(checkAccount(good)).toEqual({})
+  expect(checkAccount({ nombre: " ", correo: "nombre@", region: "", clave: "123" })).toEqual({
+    nombre: "Escribe tu nombre.",
+    correo: "Escribe un correo completo, como nombre@correo.cl.",
+    region: "Elige tu región.",
+    clave: "Usa al menos 8 caracteres.",
+  })
 })
 it.each([
   null,

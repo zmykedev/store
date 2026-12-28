@@ -18,27 +18,23 @@ export const products: Product[] = demoProducts
 export const byId = (id: string) => products.find((p) => p.id === id)
 export const imageOf = (p: Product) => "/images/" + p.id + ".webp"
 export const money = (amount: number) => "$" + new Intl.NumberFormat("es-CL").format(amount)
-export const sizes = [...new Set(products.flatMap((p) => p.sizes))]
-export const sorts = ["Destacados", "Precio más bajo", "Precio más alto"] as const
-export type Filters = { size: string; max: number; sort: (typeof sorts)[number] }
-export const defaults: Filters = { size: "", max: 75000, sort: "Destacados" }
+export const sorts = ["Destacados", "Menor precio", "Mayor precio"] as const
+export type Sort = (typeof sorts)[number]
 const normalize = (text: string) =>
   text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim()
-export function selectProducts(category: Category = "Todo", filters: Filters = defaults, query = "") {
+export function selectProducts(category: Category = "Todo", sort: Sort = "Destacados", query = "") {
   const matches = products.filter(
     (p) =>
       (category === "Todo" || p.category === category) &&
-      (!filters.size || p.sizes.includes(filters.size)) &&
-      p.price <= filters.max &&
       normalize([p.name, p.color, p.category, p.cut, p.fabric].join(" ")).includes(normalize(query)),
   )
-  return filters.sort === sorts[0]
+  return sort === "Destacados"
     ? matches
-    : matches.sort((a, b) => (a.price - b.price) * (filters.sort === sorts[1] ? 1 : -1))
+    : matches.sort((a, b) => (a.price - b.price) * (sort === "Menor precio" ? 1 : -1))
 }
 export type Line = { id: string; size: string; quantity: number }
 export const lineKey = (line: Line) => line.id + "-" + line.size
@@ -69,7 +65,10 @@ export function setQuantity(lines: Line[], item: Line, quantity: number) {
 export const units = (lines: Line[]) => lines.reduce((sum, line) => sum + line.quantity, 0)
 export const subtotal = (lines: Line[]) =>
   lines.reduce((sum, line) => sum + line.quantity * byId(line.id)!.price, 0)
-export const delivery = (lines: Line[]) => (subtotal(lines) >= 80000 || lines.length === 0 ? 0 : 3990)
+export const SHIPPING = 3990
+export const FREE_FROM = 80000
+export const delivery = (lines: Line[]) =>
+  subtotal(lines) >= FREE_FROM || lines.length === 0 ? 0 : SHIPPING
 export const total = (lines: Line[]) => subtotal(lines) + delivery(lines)
 export type Session = { bag: Line[]; likes: string[] }
 export const empty: Session = { bag: [], likes: [] }
@@ -84,8 +83,44 @@ export function readSession(): Session {
     return empty
   }
 }
-export const looks = [
-  { id:"audio-pro", lines:["Todo en un","solo lugar."], title:"Tecnología para tu día", alt:"Audífonos y objetos de uso diario en una bodega de diseño", category:"Tecnología" as const },
-  { id:"termo", lines:["Tu hogar,","a tu manera."], title:"Hogar funcional", alt:"Vaso térmico verde salvia en un ambiente de hogar", category:"Hogar" as const },
-  { id:"lampara", lines:["Espacios que","te inspiran."], title:"Renueva tu espacio", alt:"Lámpara de escritorio y accesorios para organizar espacios", category:"Oficina" as const },
+export const sets = {
+  hogar: ["termo", "lampara", "cesta"],
+  escritorio: ["teclado", "mouse", "soporte"],
+}
+export const defaultLine = (p: Product): Line => ({ id: p.id, size: p.sizes[0], quantity: 1 })
+/** Suma una unidad por línea; respeta los límites de setQuantity. */
+export const addLines = (bag: Line[], lines: Line[]) =>
+  lines.reduce((all, line) => {
+    const found = all.find((l) => lineKey(l) === lineKey(line))
+    return setQuantity(all, line, (found?.quantity ?? 0) + 1)
+  }, bag)
+export const canAdd = (bag: Line[], line: Line) => addLines(bag, [line]) !== bag
+export const regions = [
+  "Arica y Parinacota",
+  "Tarapacá",
+  "Antofagasta",
+  "Atacama",
+  "Coquimbo",
+  "Valparaíso",
+  "Metropolitana de Santiago",
+  "O’Higgins",
+  "Maule",
+  "Ñuble",
+  "Biobío",
+  "La Araucanía",
+  "Los Ríos",
+  "Los Lagos",
+  "Aysén",
+  "Magallanes",
 ]
+export type Account = { nombre: string; correo: string; region: string; clave: string }
+export type AccountErrors = Partial<Record<keyof Account, string>>
+export function checkAccount(f: Account) {
+  const errors: AccountErrors = {}
+  if (!f.nombre.trim()) errors.nombre = "Escribe tu nombre."
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo.trim()))
+    errors.correo = "Escribe un correo completo, como nombre@correo.cl."
+  if (!f.region) errors.region = "Elige tu región."
+  if (f.clave.length < 8) errors.clave = "Usa al menos 8 caracteres."
+  return errors
+}
