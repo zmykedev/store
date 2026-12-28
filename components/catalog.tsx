@@ -256,7 +256,7 @@ export function Products({
               <div className="info">
                 <h3>{p.name}</h3>
                 <span>{p.color}</span>
-                <b>{money(p.price)}</b>
+                <b>{(p.variants ? "Desde " : "") + money(p.price)}</b>
               </div>
               {p.page ? (
                 <div className="act">

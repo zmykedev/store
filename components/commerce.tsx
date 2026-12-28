@@ -5,6 +5,8 @@ import {
   byId,
   delivery,
   imageOf,
+  lineImage,
+  priceOf,
   lineKey,
   money,
   plural,
@@ -164,15 +166,15 @@ export function Bag({
     <div className="pcol">
       {bag.map((line) => {
         const product = byId(line.id)!
-        // Dos packs con tallas distintas se llaman igual: el lector de pantalla necesita las tallas.
+        // Un par y un pack se llaman igual: el lector de pantalla necesita la opción y las tallas.
         const label = product.page ? product.name + ", " + line.size : product.name
         return (
           <div className="line" key={lineKey(line)}>
-            <img src={imageOf(product)} alt="" />
+            <img src={lineImage(line)} alt="" />
             <div className="lname">
               <b>{product.name}</b>
               <span>{line.size}</span>
-              <b>{money(line.quantity * product.price)}</b>
+              <b>{money(line.quantity * priceOf(line))}</b>
               <button
                 type="button"
                 className="lnk"

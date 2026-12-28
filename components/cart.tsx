@@ -1,5 +1,5 @@
 import type { Ref } from "react"
-import { byId, imageOf, money, plural, subtotal, units, type Line } from "@/lib/store"
+import { byId, lineImage, money, plural, subtotal, units, type Line } from "@/lib/store"
 
 export function CartIcon({ size = 26 }: { size?: number }) {
   return (
@@ -93,7 +93,7 @@ export function Dock({
       <div className={notice ? "toast on" : "toast"}>
         {last && (
           <>
-            <img src={imageOf(byId(last.id)!)} alt="" />
+            <img src={lineImage(last)} alt="" />
             <div>
               <b>Agregado al carro</b>
               <span>{summary(added)}</span>
@@ -119,7 +119,7 @@ export function Dock({
           <span className="fx">
             <span className="un">
               {bag.slice(-3).map((l) => (
-                <img key={l.id + l.size} src={imageOf(byId(l.id)!)} alt="" />
+                <img key={l.id + l.size} src={lineImage(l)} alt="" />
               ))}
             </span>
             <span className="ft">

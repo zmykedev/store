@@ -1462,6 +1462,11 @@ a.buy:hover {
 .pack-photo {
   aspect-ratio: 0.72;
 }
+/* La foto de 1 par es cuadrada: se ve entera en el mismo espacio para no mover los botones */
+.pack-photo.whole {
+  background: var(--soft);
+  object-fit: contain;
+}
 .buy-box {
   display: flex;
   flex-direction: column;
@@ -1510,6 +1515,23 @@ a.buy:hover {
   border-radius: var(--r);
   background: #fff;
   font-weight: 500;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.option {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  text-align: left;
+}
+.option b {
+  font-weight: 600;
+}
+.option span {
+  font-size: 16px;
 }
 .size[aria-pressed="true"] {
   background: var(--ink);

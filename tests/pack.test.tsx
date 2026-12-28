@@ -2,7 +2,18 @@ import { describe, expect, it } from "vitest"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import Home from "@/app/page"
 import Pack, { metadata } from "@/app/pack-3-zapatillas-de-agua-unisex/page"
-import { FOOT, PACK_ID, PACK_PAGE, packSize, packSizes, recommend } from "@/lib/pack"
+import {
+  FOOT,
+  PACK_ID,
+  PACK_PAGE,
+  PACK_PRICE,
+  PAIRS,
+  SINGLE_PRICE,
+  packSize,
+  packSizes,
+  recommend,
+  singleSize,
+} from "@/lib/pack"
 import {
   MAX,
   addLines,
@@ -60,13 +71,13 @@ describe("Reglas del pack", () => {
   })
   it("no sugiere sumarlo directo, porque hay que elegir tallas", () => {
     const bag = [{ id: "audio-pro", size: "Grafito", quantity: 1 }]
-    expect(byId(PACK_ID)!.sku).toBe("ZAP-AGUA-NEG-PACK3")
+    expect(byId(PACK_ID)!.sku).toBe("ZAP-AGUA-NEG")
     expect(suggest(bag).map((s) => s.product.id)).not.toContain(PACK_ID)
   })
 })
 describe("Landing del pack", () => {
   it("tiene su título y descripción para buscadores", () => {
-    expect(metadata.title).toBe("Pack 3 Zapatillas de Agua Unisex para Playa y Piscina")
+    expect(metadata.title).toBe("Zapatillas de Agua Unisex para Playa y Piscina, 1 par o pack de 3")
     expect(metadata.description).toContain("$34.990")
   })
   it.each(["Comprar ahora", "Agregar al carro"])(
@@ -92,15 +103,36 @@ describe("Landing del pack", () => {
     pickAll(...large)
     click("Comprar ahora")
     expect(readSession().bag).toEqual([line(small), line(large)])
-    expect(dialog().getByText("Tallas 36-37, 36-37 y 38-39")).toBeVisible()
-    expect(dialog().getByText("Tallas 40-41, 42-43 y 44-45")).toBeVisible()
+    expect(dialog().getByText("3 pares, tallas 36-37, 36-37 y 38-39")).toBeVisible()
+    expect(dialog().getByText("3 pares, tallas 40-41, 42-43 y 44-45")).toBeVisible()
     expect(dialog().getByText("$73.970")).toBeVisible()
-    fireEvent.click(dialog().getByRole("button", { name: /^Agregar uno: .*Tallas 40-41/ }))
+    fireEvent.click(dialog().getByRole("button", { name: /^Agregar uno: .*tallas 40-41/ }))
     expect(dialog().getByText("Tu envío es gratis.")).toBeVisible()
-    fireEvent.click(dialog().getByRole("button", { name: /^Eliminar del carro: .*Tallas 36-37/ }))
+    fireEvent.click(dialog().getByRole("button", { name: /^Eliminar del carro: .*tallas 36-37/ }))
     expect(readSession().bag).toEqual([line(large, 2)])
     fireEvent.click(dialog().getByRole("button", { name: /^Eliminar del carro/ }))
     expect(dialog().getByRole("link", { name: "Ver productos" })).toHaveAttribute("href", "/#productos")
+  })
+  it("vende 1 par con una sola talla, más caro por par que el pack", () => {
+    expect(SINGLE_PRICE * PAIRS).toBeGreaterThan(PACK_PRICE)
+    render(<Pack />)
+    click(/^1 par/)
+    expect(screen.queryByRole("group", { name: "Talla par 2" })).toBeNull()
+    click("Comprar ahora")
+    expect(screen.getAllByText("Falta elegir esta talla")).toHaveLength(1)
+    click("Mi par")
+    click("Comprar ahora")
+    expect(readSession().bag).toEqual([{ id: PACK_ID, size: singleSize("40-41"), quantity: 1 }])
+    expect(dialog().getByText("1 par, talla 40-41")).toBeVisible()
+    expect(dialog().getByText("$18.980")).toBeVisible()
+  })
+  it("conserva las tallas al cambiar entre 1 par y el pack", () => {
+    render(<Pack />)
+    pickAll(...small)
+    click(/^1 par/)
+    click(/^Pack de 3 pares/)
+    click("Agregar al carro")
+    expect(readSession().bag).toEqual([line(small)])
   })
   it("recomienda la talla y la aplica al par elegido", () => {
     render(<Pack />)
@@ -148,9 +180,10 @@ it("la tienda lleva a la landing en vez de agregar directo", () => {
   render(<Home />)
   fireEvent.click(screen.getByRole("link", { name: /Verano\s*1 producto/ }))
   const card = within(screen.getByRole("article"))
-  const name = "Pack Familiar 3 Pares de Zapatillas de Agua Unisex"
+  const name = "Zapatillas de Agua Unisex"
   expect(card.getByRole("link", { name: "Elegir tallas: " + name })).toHaveAttribute("href", PACK_PAGE)
   expect(card.getByRole("link", { name: "Ver " + name })).toHaveAttribute("href", PACK_PAGE)
+  expect(card.getByText("Desde $14.990")).toBeVisible()
   expect(card.queryByRole("button", { name: /Agregar al carro/ })).toBeNull()
   expect(screen.queryByRole("button", { name: "Ver " + name })).toBeNull()
 })

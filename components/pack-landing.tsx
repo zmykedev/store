@@ -1,23 +1,45 @@
 "use client"
 import { useRef, useState } from "react"
 import { FREE_FROM, SHIPPING, byId, canAdd, imageOf, money } from "@/lib/store"
-import { FOOT, PACK_ID, PAIRS, centimeters, fits, packSize, recommend } from "@/lib/pack"
+import {
+  FOOT,
+  PACK_ID,
+  PACK_PRICE,
+  PAIRS,
+  SINGLE_PRICE,
+  centimeters,
+  fits,
+  packSize,
+  recommend,
+  singleSize,
+} from "@/lib/pack"
 import { Logo } from "./brand"
 import { CartIcon } from "./cart"
 import { Purchase, useShop } from "./shop"
 
 const pack = byId(PACK_ID)!
-const price = money(pack.price)
-const pairs = Array.from({ length: PAIRS }, (_, i) => i)
+const price = money(PACK_PRICE)
+const single = money(SINGLE_PRICE)
+const options = [
+  {
+    count: PAIRS,
+    name: "Pack de 3 pares",
+    price,
+    note: "Ahorras " + money(PAIRS * SINGLE_PRICE - PACK_PRICE),
+  },
+  { count: 1, name: "1 par", price: single, note: "Una talla" },
+]
 type Sizes = (string | null)[]
 
 function PairSizes({
   pair,
+  label,
   size,
   missing,
   pick,
 }: {
   pair: number
+  label: string
   size: string | null
   missing: boolean
   pick: (size: string) => void
@@ -27,7 +49,7 @@ function PairSizes({
   return (
     <div className={missing ? "pair-size missing" : "pair-size"}>
       <div className="pair-top">
-        <b id={id}>Talla par {pair + 1}</b>
+        <b id={id}>{label}</b>
         <span id={id + "-ayuda"} role="status">
           {fit
             ? "Pie de hasta " + centimeters(fit.cm)
@@ -94,15 +116,15 @@ function SizeGuide({ sizes, pick }: { sizes: Sizes; pick: (pair: number, size: s
           <div className="apply" role="group" aria-labelledby="usar-talla">
             <span id="usar-talla">Usar esta talla en:</span>
             <div>
-              {pairs.map((i) => (
+              {sizes.map((size, i) => (
                 <button
                   type="button"
                   className="size press"
                   key={i}
-                  aria-pressed={sizes[i] === best}
+                  aria-pressed={size === best}
                   onClick={() => pick(i, best)}
                 >
-                  Par {i + 1}
+                  {sizes.length > 1 ? "Par " + (i + 1) : "Mi par"}
                 </button>
               ))}
             </div>
@@ -179,7 +201,13 @@ function Questions() {
       <div>
         <details open>
           <summary>¿Puedo elegir tallas distintas?</summary>
-          <p>Sí, eliges la talla de cada par.</p>
+          <p>Sí, en el pack eliges la talla de cada par.</p>
+        </details>
+        <details open>
+          <summary>¿Puedo comprar solo 1 par?</summary>
+          <p>
+            Sí, 1 par cuesta {single}. En el pack de 3 cada par sale más barato: {price} en total.
+          </p>
         </details>
         <details open>
           <summary>¿Cuánto demora?</summary>
@@ -206,24 +234,27 @@ function Questions() {
 }
 export function PackLanding() {
   const shop = useShop()
-  const [sizes, setSizes] = useState<Sizes>(pairs.map(() => null))
+  const [all, setSizes] = useState<Sizes>(Array(PAIRS).fill(null))
+  const [count, setCount] = useState(PAIRS)
+  // Las tallas ocultas se conservan por si vuelve al pack.
+  const sizes = all.slice(0, count)
   const [asked, ask] = useState(false)
   const [full, setFull] = useState(false)
   const picker = useRef<HTMLDivElement>(null)
   const pick = (pair: number, size: string) => {
-    setSizes((all) => all.map((old, i) => (i === pair ? size : old)))
+    setSizes((old) => old.map((was, i) => (i === pair ? size : was)))
     setFull(false)
   }
   /** Línea lista para el carro, o nada si falta una talla o el carro llegó a su límite. */
   const chosen = () => {
     const ready = sizes.filter((size) => size !== null)
-    ask(ready.length < PAIRS)
-    if (ready.length < PAIRS) {
+    ask(ready.length < count)
+    if (ready.length < count) {
       const first = sizes.indexOf(null)
       picker.current?.querySelectorAll<HTMLElement>(".sizes")[first].querySelector("button")?.focus()
       return
     }
-    const line = { id: PACK_ID, size: packSize(ready), quantity: 1 }
+    const line = { id: PACK_ID, size: count === 1 ? singleSize(ready[0]) : packSize(ready), quantity: 1 }
     const fitsInBag = canAdd(shop.bag, line)
     setFull(!fitsInBag)
     return fitsInBag ? line : undefined
@@ -247,13 +278,13 @@ export function PackLanding() {
       <main>
         <section className="w intro">
           <h1>Del agua a&nbsp;la&nbsp;arena, sin sacártelas.</h1>
-          <p className="sub">3 pares livianos para playa, río y piscina. Tú eliges las tallas.</p>
+          <p className="sub">Livianas, para playa, río y piscina. Lleva 1 par o el pack de 3.</p>
           <div className="intro-buy">
             <a className="go press" href="#comprar">
               Elegir mis tallas
             </a>
             <p>
-              <strong>{price}</strong> los 3 pares
+              <strong>{price}</strong> los 3 pares, o {single} el par
             </p>
           </div>
           <div className="intro-photos">
@@ -277,26 +308,50 @@ export function PackLanding() {
         </section>
         <section id="comprar" className="w sec det">
           <img
-            className="photo pack-photo"
-            src={imageOf(pack)}
+            className={count === 1 ? "photo pack-photo whole" : "photo pack-photo"}
+            src={count === 1 ? "/images/zapatillas-agua-par.webp" : imageOf(pack)}
             width="1000"
             height="1389"
             loading="lazy"
-            alt="Tres pares de zapatillas de agua negras, con la suela a la vista"
+            alt={
+              count === 1
+                ? "Un par de zapatillas de agua negras, de lado"
+                : "Tres pares de zapatillas de agua negras, con la suela a la vista"
+            }
           />
           <div className="buy-box">
             <div className="buy-top">
               <p className="path">Verano, Playa y piscina</p>
               <h2>{pack.name}</h2>
               <p>
-                <strong className="big">{price}</strong> IVA incluido
+                <strong className="big">{count === 1 ? single : price}</strong> IVA incluido
               </p>
+            </div>
+            <div className="options" role="group" aria-label="Cantidad de pares">
+              {options.map((o) => (
+                <button
+                  type="button"
+                  className="size option press"
+                  key={o.count}
+                  aria-pressed={o.count === count}
+                  onClick={() => {
+                    setCount(o.count)
+                    ask(false)
+                    setFull(false)
+                  }}
+                >
+                  <b>{o.name}</b>
+                  <span>{o.price}</span>
+                  <span>{o.note}</span>
+                </button>
+              ))}
             </div>
             <div className="pair-list" ref={picker}>
               {sizes.map((size, i) => (
                 <PairSizes
                   key={i}
                   pair={i}
+                  label={count === 1 ? "Tu talla" : "Talla par " + (i + 1)}
                   size={size}
                   missing={asked && !size}
                   pick={(next) => pick(i, next)}
@@ -359,7 +414,7 @@ export function PackLanding() {
           <div className="w">
             <div>
               <h2>3 pares por {price}.</h2>
-              <p className="sub">Tallas 36 a 45, a elección.</p>
+              <p className="sub">O 1 par por {single}. Tallas 36 a 45, a elección.</p>
             </div>
             <a className="go press" href="#comprar">
               Elegir mis tallas

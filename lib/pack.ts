@@ -1,7 +1,10 @@
-/** Datos y reglas del pack de tres zapatillas de agua. Lo usan el catálogo, la landing y el Worker. */
+/** Datos y reglas de las zapatillas de agua: un producto que se vende por par o en pack de tres. Lo usan el catálogo, la landing y el Worker. */
 export const PACK_ID = "pack-zapatillas-agua"
 export const PACK_PAGE = "/pack-3-zapatillas-de-agua-unisex/"
 export const PAIRS = 3
+export const SINGLE_PRICE = 14990
+/** Los tres pares juntos: cada par sale más barato que suelto. */
+export const PACK_PRICE = 34990
 /** Tallas de menor a mayor, con el largo máximo de pie en centímetros. */
 export const fits = [
   { name: "36-37", cm: 23.6 },
@@ -20,9 +23,16 @@ export const recommend = (cm: number) => (fits.find((f) => f.cm >= cm) ?? fits[f
  */
 export function packSize(sizes: string[]) {
   const [a, b, c] = [...sizes].sort()
-  return `Tallas ${a}, ${b} y ${c}`
+  return `3 pares, tallas ${a}, ${b} y ${c}`
 }
+export const singleSize = (size: string) => "1 par, talla " + size
+export const singleSizes = fits.map((f) => singleSize(f.name))
 /** Todas las combinaciones posibles; así el pack se valida igual que cualquier otra variante. */
 export const packSizes = fits.flatMap((a, i) =>
   fits.slice(i).flatMap((b, j) => fits.slice(i + j).map((c) => packSize([a.name, b.name, c.name]))),
 )
+/** Lo que cambia según la opción: el pack tiene su precio y el par suelto, su foto. */
+export const packVariants = Object.fromEntries([
+  ...singleSizes.map((size) => [size, { image: "/images/zapatillas-agua-par.webp" }]),
+  ...packSizes.map((size) => [size, { price: PACK_PRICE }]),
+])
