@@ -113,7 +113,7 @@ export const plan: Story[] = [
       "Avisa qué dato falta o está mal",
     ],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-10",
@@ -122,7 +122,7 @@ export const plan: Story[] = [
     story: "Como cliente, quiero enviar mi pedido por WhatsApp, para confirmarlo directamente con la tienda.",
     criteria: ["El mensaje incluye productos, variantes, cantidades, total y datos de entrega"],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-11",
@@ -135,7 +135,7 @@ export const plan: Story[] = [
       "El cliente recibe una confirmación escrita con el detalle del pedido",
     ],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-12",
@@ -144,7 +144,7 @@ export const plan: Story[] = [
     story: "Como dueño, quiero ver los pedidos y cambiar su estado, para saber cuáles cobrar y despachar.",
     criteria: ["Nuevo, confirmado, pagado, despachado y cancelado", "Confirmar un pedido descuenta el stock"],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-13",
@@ -153,7 +153,7 @@ export const plan: Story[] = [
     story: "Como cliente, quiero un proceso de compra real, para no encontrar pasos de demostración.",
     criteria: ["Se compra como invitado", "No quedan textos de compra de ejemplo"],
     priority: "media",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-14",

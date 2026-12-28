@@ -198,6 +198,10 @@ export function Delivery({
           <span>{shipping === null ? "Elige tu región" : shipping ? money(shipping) : "Gratis"}</span>
         </div>
       </div>
+      <p className="note">
+        Pagas por transferencia después de confirmarlo por WhatsApp. Usamos tus datos para entregarte el
+        pedido: <a href={POLICIES + "#privacidad"}>privacidad</a>.
+      </p>
       <div className="end">
         {problem && (
           <p role="alert" className="err">
@@ -213,10 +217,6 @@ export function Delivery({
         <button type="submit" className="go press" aria-busy={busy}>
           {busy ? "Guardando tu pedido…" : "Hacer el pedido"}
         </button>
-        <p className="note">
-          Pagas por transferencia después de confirmarlo por WhatsApp. Usamos tus datos para entregarte
-          el pedido: <a href={POLICIES + "#privacidad"}>privacidad</a>.
-        </p>
       </div>
     </form>
   )

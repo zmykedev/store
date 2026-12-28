@@ -69,7 +69,10 @@ export function useShop() {
       }
   }, [ready, session])
   useEffect(() => {
-    if (isOpen) closeButton.current?.focus({ preventScroll: true })
+    if (!isOpen) return
+    closeButton.current?.focus({ preventScroll: true })
+    // Cada paso empieza desde arriba, aunque el anterior estuviera desplazado.
+    closeButton.current?.closest(".panel")?.scrollTo?.(0, 0)
   }, [isOpen, panel])
   const close = () => setOpen(false)
   const openBag = () => open("bag")
