@@ -95,6 +95,3 @@ export const orderText = (o: Order) =>
     `Dirección: ${placeOf(o)}`,
     `Entrega: ${deliveries[o.delivery].toLowerCase()}`,
   ].join("\n")
-/** Enlace de WhatsApp con el mensaje escrito. `phone` va con código de país. */
-export const whatsapp = (phone: string, text: string) =>
-  "https://wa.me/" + phone.replace(/\D/g, "") + "?text=" + encodeURIComponent(text)

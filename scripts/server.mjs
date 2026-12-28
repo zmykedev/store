@@ -87,6 +87,8 @@ export function listener(handle, { pool, env, behindRender = false }) {
   const general = limiter(120, MINUTE)
   // Mismo plazo que el aviso de components/admin.tsx.
   const login = limiter(10, 15 * MINUTE)
+  // Varios clientes pueden compartir la dirección de su red móvil: el límite deja espacio para eso.
+  const orders = limiter(20, 15 * MINUTE)
   return async (req, res) => {
     for (const [name, value] of Object.entries(SECURITY)) res.setHeader(name, value)
     try {
@@ -106,11 +108,15 @@ export function listener(handle, { pool, env, behindRender = false }) {
       if (isApi) {
         const visitor = visitorOf(req, behindRender)
         const isLogin = url.pathname.startsWith("/api/admin/login")
-        if (visitor && (!general(visitor) || (isLogin && !login(visitor)))) {
+        const isOrder = req.method === "POST" && url.pathname.startsWith("/api/orders")
+        if (
+          visitor &&
+          (!general(visitor) || (isLogin && !login(visitor)) || (isOrder && !orders(visitor)))
+        ) {
           res.writeHead(429, {
             "Content-Type": "application/json",
             "Cache-Control": "no-store",
-            "Retry-After": isLogin ? "900" : "60",
+            "Retry-After": isLogin || isOrder ? "900" : "60",
             Connection: "close",
           })
           return res.end(JSON.stringify({ error: 429 }))

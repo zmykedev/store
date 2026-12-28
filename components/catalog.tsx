@@ -34,7 +34,7 @@ const altOf = (p: Product) => p.name + ", " + p.color.toLowerCase()
 export type Add = (lines: Line[], from: Element) => void
 type Update = (line: Line, quantity: number) => void
 
-export function Header({ account, openAccount }: { account: string; openAccount: () => void }) {
+export function Header() {
   return (
     <header className="w head">
       <Logo href="#inicio" />
@@ -43,15 +43,10 @@ export function Header({ account, openAccount }: { account: string; openAccount:
         <a href="#envio">Envío</a>
         <a href="#preguntas">Preguntas</a>
       </nav>
-      <div className="acts">
-        <button type="button" className="press ghost" onClick={openAccount}>
-          {account}
-        </button>
-      </div>
     </header>
   )
 }
-export function Hero({ account, openAccount }: { account: string; openAccount: () => void }) {
+export function Hero() {
   return (
     <section id="inicio" className="w hero">
       <h1>Todo en un solo lugar.</h1>
@@ -64,9 +59,6 @@ export function Hero({ account, openAccount }: { account: string; openAccount: (
         <a className="go press" href="#productos">
           Ver productos
         </a>
-        <button type="button" className="press line2" onClick={openAccount}>
-          {account}
-        </button>
       </div>
       <img
         className="heroimg"

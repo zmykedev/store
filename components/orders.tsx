@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { money } from "@/lib/store"
-import {
-  deliveries,
-  nextStages,
-  placeOf,
-  stages,
-  whatsapp,
-  type Order,
-  type Stage,
-} from "@/lib/order"
+import { deliveries, nextStages, placeOf, stages, type Order, type Stage } from "@/lib/order"
+import { whatsappLink } from "@/lib/terms"
 
-type Saved = Order & { status: Stage; createdAt: string }
+/** `transfer`: mensaje con los datos bancarios, solo en pedidos confirmados. */
+type Saved = Order & { status: Stage; createdAt: string; transfer?: string }
 type Filter = Stage | ""
 const actions: Partial<Record<Stage, string>> = {
   confirmed: "Confirmar pedido",
@@ -88,15 +82,19 @@ function Card({ order, moved }: { order: Saved; moved: (order: Saved) => void })
       </p>
       <a
         className="lnk"
-        href={whatsapp(
-          order.phone,
-          `Hola, ${order.name}. Te escribimos por tu pedido ${order.number}, de ${money(order.total)}.`,
+        href={whatsappLink(
+          order.phone.replace("+", ""),
+          order.transfer ??
+            `Hola, ${order.name}. Te escribimos por tu pedido ${order.number}, de ${money(order.total)}.`,
         )}
         target="_blank"
         rel="noopener noreferrer"
       >
-        Escribir por WhatsApp
+        {order.transfer ? "Enviar datos para transferir" : "Escribir por WhatsApp"}
       </a>
+      {order.status === "confirmed" && !order.transfer && (
+        <p className="note">Guarda los datos de tu cuenta bancaria para enviarlos desde aquí.</p>
+      )}
       {error && (
         <p className="err" role="alert">
           {error}

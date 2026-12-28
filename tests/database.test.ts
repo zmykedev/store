@@ -9,7 +9,7 @@ import { database } from "@/scripts/server.mjs"
 const db = new PGlite()
 const rows = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows
 beforeAll(async () => {
-  expect(await migrate(db)).toEqual(["0001_base.sql"])
+  expect(await migrate(db)).toEqual(["0001_base.sql", "0003_store_settings.sql"])
   await db.exec(`
     insert into categories values ('hogar', 'Hogar');
     insert into products (id, category_id, name) values ('cortador', 'hogar', 'Cortador');
@@ -33,7 +33,10 @@ it("si una migración falla, no deja cambios a medias", async () => {
     writeFileSync(join(folder, "0002_mala.sql"), "create table a_medias (id int); select no_existe;")
     await expect(migrate(db, folder)).rejects.toThrow(/no_existe/)
     expect(await rows("select to_regclass('a_medias') as tabla")).toEqual([{ tabla: null }])
-    expect(await rows("select name from schema_migrations")).toEqual([{ name: "0001_base.sql" }])
+    expect(await rows("select name from schema_migrations")).toEqual([
+      { name: "0001_base.sql" },
+      { name: "0003_store_settings.sql" },
+    ])
   } finally {
     rmSync(folder, { recursive: true })
   }

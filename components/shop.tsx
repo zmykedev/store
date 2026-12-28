@@ -3,50 +3,43 @@ import { Dialog } from "@base-ui/react/dialog"
 import {
   addLines,
   addedTo,
-  checkAccount,
   defaultLine,
   empty,
   readSession,
   removeLines,
   setQuantity,
-  type Account,
-  type AccountErrors,
+  subtotal,
   type Line,
 } from "@/lib/store"
+import { blankCustomer, type Customer } from "@/lib/order"
+import { shippingFor } from "@/lib/terms"
 import { Dock, fly } from "./cart"
-import { Bag, Checkout, Leave, PaymentResult, RegisterForm, Steps } from "./commerce"
+import { Bag, Leave, Steps } from "./commerce"
+import { Confirmation, Delivery, type Placed } from "./delivery"
+import { useTerms } from "./terms"
 const titles = {
   bag: "Tu carro",
-  register: "Crea tu cuenta",
-  welcome: "Tu cuenta está lista",
-  checkout: "Revisa tu compra",
-  done: "Compra de ejemplo lista",
-  payment: "Estado del pago",
+  delivery: "¿Dónde lo enviamos?",
+  done: "Pedido guardado",
 }
 type Panel = keyof typeof titles
-const stepOf: Partial<Record<Panel, string>> = { bag: "Carro", register: "Registro", checkout: "Pago" }
-const blank: Account = { nombre: "", correo: "", region: "", clave: "" }
-/** Carro, cuenta y compra. Lo comparten la tienda y las páginas de producto; el carro vive en el navegador. */
+const stepOf: Record<Panel, string> = { bag: "Carro", delivery: "Entrega", done: "WhatsApp" }
+/** Carro y compra como invitado. Lo comparten la tienda y las páginas de producto; el carro vive en el navegador. */
 export function useShop() {
   // `panel` se conserva al cerrar para que el contenido no cambie durante la salida.
   const [panel, setPanel] = useState<Panel>("bag")
   const [isOpen, setOpen] = useState(false)
-  // La compra va en un panel lateral por pasos; la cuenta y el estado del pago, en una ventana centrada.
-  const [buying, setBuying] = useState(false)
   const [added, setAdded] = useState<Line[]>([])
   const [notice, setNotice] = useState(false)
   const [session, setSession] = useState(empty)
   const [ready, setReady] = useState(false)
-  const [form, setForm] = useState(blank)
-  const [errors, setErrors] = useState<AccountErrors>({})
-  const [busy, setBusy] = useState(false)
-  const [user, setUser] = useState("")
+  // Los datos de entrega no se guardan en el navegador: se pierden al salir de la página.
+  const [customer, setCustomer] = useState<Customer>(blankCustomer)
+  const [order, setOrder] = useState<Placed>()
+  const terms = useTerms()
   const closeButton = useRef<HTMLButtonElement>(null)
   const cart = useRef<HTMLButtonElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  // Lo que sigue al registro depende de lo que esté abierto cuando termina, no cuando empieza.
-  const after = useRef<Panel | null>(null)
   const { bag, likes } = session
   const open = (next: Panel) => {
     setPanel(next)
@@ -56,7 +49,6 @@ export function useShop() {
   useEffect(() => {
     setSession(readSession())
     setReady(true)
-    if (new URLSearchParams(location.search).has("retorno")) open("payment")
     // Otra página o pestaña pudo cambiar el carro: sin releerlo, volver atrás lo pisaría con la copia vieja.
     const reload = () => setSession(readSession())
     const back = (e: PageTransitionEvent) => e.persisted && reload()
@@ -65,7 +57,6 @@ export function useShop() {
     return () => {
       window.removeEventListener("storage", reload)
       window.removeEventListener("pageshow", back)
-      clearTimeout(timer.current)
       clearTimeout(noticeTimer.current)
     }
   }, [])
@@ -80,43 +71,20 @@ export function useShop() {
   useEffect(() => {
     if (isOpen) closeButton.current?.focus({ preventScroll: true })
   }, [isOpen, panel])
-  const close = () => {
-    if (panel === "payment") history.replaceState({}, "", location.pathname)
-    after.current = null
-    setOpen(false)
+  const close = () => setOpen(false)
+  const openBag = () => open("bag")
+  const proceed = () => open("delivery")
+  const change = <K extends keyof Customer>(key: K, value: Customer[K]) =>
+    setCustomer((c) => ({ ...c, [key]: value }))
+  const placed = (saved: Placed) => {
+    setOrder(saved)
+    setSession((s) => ({ ...s, bag: [] }))
+    open("done")
   }
-  const openAccount = () => {
-    after.current = "welcome"
-    setBuying(false)
-    open(user ? "welcome" : "register")
-  }
-  const openBag = () => {
-    after.current = null
-    setBuying(true)
-    open("bag")
-  }
-  const proceed = () => {
-    after.current = "checkout"
-    setBuying(true)
-    open(user ? "checkout" : "register")
-  }
-  const change = (key: keyof Account, value: string) => {
-    setForm((f) => ({ ...f, [key]: value }))
-    setErrors((e) => ({ ...e, [key]: undefined }))
-  }
-  // Registro de demostración: no hay servidor de cuentas y la contraseña se descarta al terminar.
-  const submit = () => {
-    if (busy) return
-    const found = checkAccount(form)
-    setErrors(found)
-    if (Object.keys(found).length) return
-    setBusy(true)
-    timer.current = setTimeout(() => {
-      setBusy(false)
-      setUser(form.nombre.trim().split(/\s+/)[0])
-      setForm((f) => ({ ...f, clave: "" }))
-      if (after.current) open(after.current)
-    }, 900)
+  const sum = subtotal(bag)
+  const amounts = {
+    subtotal: sum,
+    shipping: terms ? shippingFor(sum, customer.region, terms) : null,
   }
   const save = (id: string) =>
     setSession((s) => ({
@@ -140,54 +108,52 @@ export function useShop() {
     cart.current?.focus({ preventScroll: true })
   }
   return {
-    account: user ? "Hola, " + user : "Registrarse",
-    formProps: { form, errors, busy, change, submit },
     added,
     add,
+    amounts,
     bag,
-    buying,
+    change,
     cart,
     close,
     closeButton,
-    form,
+    customer,
     isOpen,
     likes,
     notice,
-    open,
-    openAccount,
     openBag,
+    order,
     panel,
+    placed,
     proceed,
     put,
     save,
-    setSession,
+    terms,
     undo,
     update,
-    user,
   }
 }
 /** Carro flotante y paneles de compra. `catalog` es el enlace a los productos cuando la página no los tiene. */
 export function Purchase({ shop, catalog }: { shop: ReturnType<typeof useShop>; catalog?: string }) {
   const {
     added,
+    amounts,
     bag,
-    buying,
     cart,
+    change,
     close,
     closeButton,
-    form,
-    formProps,
+    customer,
     isOpen,
     notice,
-    open,
     openBag,
+    order,
     panel,
+    placed,
     proceed,
     put,
-    setSession,
+    terms,
     undo,
     update,
-    user,
   } = shop
   const content = {
     bag: () => (
@@ -198,38 +164,29 @@ export function Purchase({ shop, catalog }: { shop: ReturnType<typeof useShop>; 
         close={close}
         catalog={catalog}
         proceed={proceed}
-        registered={!!user}
+        amounts={amounts}
+        terms={terms}
       />
     ),
-    register: () => <RegisterForm {...formProps} />,
-    welcome: () => (
-      <div className="pcol">
-        <p>Hola, {user}. Ya puedes comprar con tu cuenta.</p>
-        <Leave href={catalog} close={close}>
-          Ver productos
-        </Leave>
-      </div>
-    ),
-    checkout: () => (
-      <Checkout
+    delivery: () => (
+      <Delivery
         bag={bag}
-        region={form.region || "Todo Chile"}
-        mail={form.correo}
-        done={() => {
-          setSession((s) => ({ ...s, bag: [] }))
-          open("done")
-        }}
+        customer={customer}
+        change={change}
+        amounts={amounts}
+        open={!terms || !!(terms.whatsapp && terms.shipping)}
+        placed={placed}
       />
     ),
-    done: () => (
-      <div className="pcol">
-        <p>Así se verá el final de la compra. No se cobró nada y no se enviará ningún producto.</p>
-        <Leave href={catalog} close={close}>
-          Volver a la tienda
-        </Leave>
-      </div>
-    ),
-    payment: () => <PaymentResult back={close} />,
+    done: () =>
+      order && (
+        <>
+          <Confirmation order={order} customer={customer} />
+          <Leave href={catalog} close={close} quiet>
+            Seguir comprando
+          </Leave>
+        </>
+      ),
   }
   return (
     <>
@@ -250,7 +207,7 @@ export function Purchase({ shop, catalog }: { shop: ReturnType<typeof useShop>; 
       >
         <Dialog.Portal>
           <Dialog.Backdrop className="scrim" />
-          <Dialog.Viewport className={buying ? "dlg side" : "dlg"}>
+          <Dialog.Viewport className="dlg side">
             <Dialog.Popup className="panel" initialFocus={closeButton}>
               <div className="ptop">
                 <Dialog.Title className="ptit">{titles[panel]}</Dialog.Title>
@@ -269,9 +226,9 @@ export function Purchase({ shop, catalog }: { shop: ReturnType<typeof useShop>; 
                   </svg>
                 </Dialog.Close>
               </div>
-              {buying && stepOf[panel] && <Steps now={stepOf[panel]} registered={!!user} />}
+              <Steps now={stepOf[panel]} />
               {content[panel]()}
-              {buying && (panel === "register" || panel === "checkout") && (
+              {panel === "delivery" && (
                 <button type="button" className="lnk" onClick={openBag}>
                   Volver al carro
                 </button>

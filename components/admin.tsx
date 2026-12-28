@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Eye, EyeOff } from "lucide-react"
 import { Logo } from "./brand"
+import { Orders } from "./orders"
 
 type Totals = { products: number; orders: number }
 const missing = {
@@ -132,6 +133,7 @@ function Panel({ totals, left }: { totals: Totals; left: () => void }) {
         <span>Pedidos guardados</span>
         <span>{totals.orders}</span>
       </div>
+      <Orders />
       {failed && (
         <p className="err" role="alert">
           No pudimos cerrar la sesión. Vuelve a intentarlo.

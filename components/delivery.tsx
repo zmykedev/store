@@ -10,6 +10,7 @@ import {
 } from "@/lib/order"
 import { comunas } from "@/lib/comunas"
 import { byId, money, plural, units, type Line } from "@/lib/store"
+import { POLICIES } from "@/lib/terms"
 import { RegionOptions } from "./catalog"
 
 /** Lo que responde el servidor al guardar un pedido. */
@@ -96,10 +97,14 @@ export function Delivery({
       if (response.ok) return placed(data as Placed)
       if (data.reason === "total") {
         setQuoted({ bag, region: customer.region, amounts: data })
-        setProblem("El precio cambió. El total ahora es " + money(data.total) + ". Revísalo antes de pedir.")
+        setProblem(
+          "El precio cambió. El total ahora es " + money(data.total) + ". Revísalo antes de pedir.",
+        )
       } else if (data.reason === "productos")
         setProblem(
-          "Se agotó o no queda la cantidad que pediste: " + data.items.map(nameOf).join("; ") + ". Cámbialo en tu carro.",
+          "Se agotó o no queda la cantidad que pediste: " +
+            data.items.map(nameOf).join("; ") +
+            ". Cámbialo en tu carro.",
         )
       // 404: páginas publicadas sin el servidor de la tienda.
       else if (data.reason === "cerrado" || response.status === 404) setProblem(CLOSED)
@@ -145,7 +150,9 @@ export function Delivery({
                 disabled={!customer.region}
                 onChange={(e) => edit("comuna", e.target.value)}
               >
-                <option value="">{customer.region ? "Elige una comuna" : "Primero elige la región"}</option>
+                <option value="">
+                  {customer.region ? "Elige una comuna" : "Primero elige la región"}
+                </option>
                 {(comunas[customer.region] ?? []).map((c) => (
                   <option key={c}>{c}</option>
                 ))}
@@ -206,7 +213,10 @@ export function Delivery({
         <button type="submit" className="go press" aria-busy={busy}>
           {busy ? "Guardando tu pedido…" : "Hacer el pedido"}
         </button>
-        <p className="note">Pagas por transferencia después de confirmarlo por WhatsApp.</p>
+        <p className="note">
+          Pagas por transferencia después de confirmarlo por WhatsApp. Usamos tus datos para entregarte
+          el pedido: <a href={POLICIES + "#privacidad"}>privacidad</a>.
+        </p>
       </div>
     </form>
   )
@@ -223,8 +233,8 @@ export function Confirmation({ order, customer }: { order: Placed; customer: Cus
   return (
     <div className="pcol">
       <p>
-        Guardamos tu pedido con el número <b>{order.number}</b>. Envíalo por WhatsApp para que la tienda lo
-        confirme y te mande los datos para transferir.
+        Guardamos tu pedido con el número <b>{order.number}</b>. Envíalo por WhatsApp para que la tienda
+        lo confirme y te mande los datos para transferir.
       </p>
       <a className="go press" href={order.whatsapp} target="_blank" rel="noopener noreferrer">
         Enviar por WhatsApp

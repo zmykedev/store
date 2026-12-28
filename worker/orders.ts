@@ -1,5 +1,5 @@
 import type { Bindings } from "./api"
-import { terms } from "./settings.ts"
+import { readSettings, readTerms, transferMessage } from "./settings.ts"
 import {
   type Customer,
   type Item,
@@ -10,10 +10,9 @@ import {
   nextStages,
   orderText,
   stages,
-  whatsapp,
 } from "../lib/order.ts"
 import { type Line, MAX, lineKey } from "../lib/store.ts"
-import { shippingFor } from "../lib/terms.ts"
+import { shippingFor, whatsappLink } from "../lib/terms.ts"
 
 const PAGE = 50
 const reply = (value: unknown, status = 200) =>
@@ -72,13 +71,18 @@ const priced = `wanted as (select * from jsonb_to_recordset(?::text::jsonb) as w
 
 /** POST /api/orders: guarda el pedido y devuelve su detalle con el enlace de WhatsApp. */
 export async function placeOrder(env: Bindings, body: unknown) {
-  const given = body as { request?: unknown; items?: unknown; customer?: unknown; total?: unknown } | null
+  const given = body as {
+    request?: unknown
+    items?: unknown
+    customer?: unknown
+    total?: unknown
+  } | null
   const lines = linesOf(given?.items)
   const customer = customerOf(given?.customer)
   if (!lines || !customer || !isUuid(given?.request)) return problem(400)
   const closed = () => problem(503, { reason: "cerrado" })
   if (!env.DB) return closed()
-  const current = await terms(env)
+  const current = await readTerms(env.DB)
   if (!current.whatsapp) return closed()
 
   const confirm = async () => {
@@ -94,7 +98,10 @@ export async function placeOrder(env: Bindings, body: unknown) {
       shipping,
       total,
       text: orderText(order),
-      whatsapp: whatsapp(current.whatsapp!, "Hola, quiero confirmar mi pedido.\n\n" + orderText(order)),
+      whatsapp: whatsappLink(
+        current.whatsapp!,
+        "Hola, quiero confirmar mi pedido.\n\n" + orderText(order),
+      ),
     })
   }
   const earlier = await confirm()
@@ -147,6 +154,14 @@ export async function placeOrder(env: Bindings, body: unknown) {
   return (await confirm()) ?? problem(409, { reason: "cambio" })
 }
 
+/** A los pedidos confirmados les agrega el mensaje con los datos para transferir, si el dueño ya los guardó. */
+async function withTransfer(env: Bindings, orders: SavedOrder[]) {
+  if (!orders.some((o) => o.status === "confirmed")) return orders
+  const { bank } = await readSettings(env.DB)
+  return orders.map((o) =>
+    bank && o.status === "confirmed" ? { ...o, transfer: transferMessage(o, bank) } : o,
+  )
+}
 /** /api/admin/orders. La sesión ya fue revisada en worker/admin.ts. */
 export async function adminOrders(request: Request, env: Bindings, url: URL) {
   const number = /^\/api\/admin\/orders\/(\d{1,9})$/.exec(url.pathname.replace(/\/$/, ""))?.[1]
@@ -167,7 +182,10 @@ export async function adminOrders(request: Request, env: Bindings, url: URL) {
       before,
       before,
     )
-    return reply({ orders: results.slice(0, PAGE), more: results.length > PAGE })
+    return reply({
+      orders: await withTransfer(env, results.slice(0, PAGE)),
+      more: results.length > PAGE,
+    })
   }
   if (request.method !== "POST") return problem(405)
   if (request.headers.get("origin") !== url.origin) return problem(403)
@@ -205,7 +223,8 @@ export async function adminOrders(request: Request, env: Bindings, url: URL) {
     if ((error as { code?: string }).code !== "23514") throw error
     short = true
   }
-  const [order] = (await read("where o.number = ?::integer", Number(number))).results
+  const { results } = await read("where o.number = ?::integer", Number(number))
+  const [order] = await withTransfer(env, results)
   if (!order) return problem(404)
   return changed ? reply({ order }) : problem(409, { order, reason: short ? "stock" : "estado" })
 }

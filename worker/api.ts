@@ -1,19 +1,25 @@
 import type { D1Database } from "@cloudflare/workers-types"
 import { admin } from "./admin.ts"
 import { placeOrder } from "./orders.ts"
+import { readTerms } from "./settings.ts"
 export type Bindings = {
   DB: D1Database
   ADMIN_EMAIL?: string
   ADMIN_PASSWORD?: string
 }
-const problem = (status: number) =>
-  Response.json({ error: status }, { status, headers: { "Cache-Control": "no-store" } })
+const reply = (value: unknown, status = 200) =>
+  Response.json(value, { status, headers: { "Cache-Control": "no-store" } })
+const problem = (status: number) => reply({ error: status }, status)
 export async function api(request: Request, env: Bindings) {
   try {
     const url = new URL(request.url)
     const path = url.pathname.replace(/\/$/, "")
     const method = request.method
     if (path === "/api/admin" || path.startsWith("/api/admin/")) return await admin(request, env, url)
+    if (path === "/api/tienda") {
+      if (method !== "GET") return problem(405)
+      return env.DB ? reply(await readTerms(env.DB)) : problem(503)
+    }
     if (path !== "/api/orders") return problem(404)
     if (method !== "POST") return problem(405)
     if (request.headers.get("origin") !== url.origin) return problem(403)

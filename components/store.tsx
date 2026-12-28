@@ -13,11 +13,10 @@ import {
   Shipping,
   type Tab,
 } from "./catalog"
-import { Register } from "./commerce"
 import { Purchase, useShop } from "./shop"
 export function Store() {
   const shop = useShop()
-  const { account, add, bag, form, formProps, likes, openAccount, openBag, save, update, user } = shop
+  const { add, bag, change, customer, likes, openBag, save, update } = shop
   const [tab, setTab] = useState<Tab>("Todo")
   const [query, setQuery] = useState("")
   const [selected, select] = useState(products[0].id)
@@ -26,9 +25,9 @@ export function Store() {
       <a className="skip" href="#productos">
         Saltar al catálogo
       </a>
-      <Header account={account} openAccount={openAccount} />
+      <Header />
       <main>
-        <Hero account={account} openAccount={openAccount} />
+        <Hero />
         <Categories
           pick={(c) => {
             setTab(c)
@@ -51,7 +50,7 @@ export function Store() {
           product={byId(selected)!}
           view={select}
           bag={bag}
-          region={form.region}
+          region={customer.region}
           add={add}
           buyNow={(line) => {
             shop.put([line])
@@ -60,8 +59,13 @@ export function Store() {
           openBag={openBag}
         />
         <Sets bag={bag} add={add} />
-        <Shipping region={form.region} choose={(r) => formProps.change("region", r)} />
-        <Register user={user} {...formProps} />
+        <Shipping
+          region={customer.region}
+          choose={(region) => {
+            change("region", region)
+            change("comuna", "")
+          }}
+        />
         <Faq />
       </main>
       <Footer />
