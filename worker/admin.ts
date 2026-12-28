@@ -27,12 +27,26 @@ const hashOf = async (token: string, mail: string, password: string) =>
   hex(await crypto.subtle.sign("HMAC", await hmacKey(bytes(password)), bytes(mail + "\n" + token)))
 const normalize = (mail: string) => mail.trim().toLowerCase()
 
+/** Dice qué falta para que la administración funcione, sin exponer el error original. */
+const unready = (reason: "base" | "acceso" | "tablas" | "conexion") => reply({ error: 503, reason }, 503)
 export async function admin(request: Request, env: Bindings, url: URL) {
+  try {
+    return await handle(request, env, url)
+  } catch (error) {
+    if (error instanceof SyntaxError) throw error
+    console.error("Administración sin base de datos:", error)
+    // 42P01: PostgreSQL no encuentra la tabla.
+    return unready((error as { code?: string }).code === "42P01" ? "tablas" : "conexion")
+  }
+}
+async function handle(request: Request, env: Bindings, url: URL) {
   const path = url.pathname.replace(/\/$/, "")
   const { method } = request
   const mail = normalize(env.ADMIN_EMAIL ?? "")
-  const password = env.ADMIN_PASSWORD ?? ""
-  if (!env.DB || !mail || password.length < 12) return problem(503)
+  // Al pegar la contraseña en el servidor o en el formulario es fácil sumar un espacio o un salto de línea.
+  const password = (env.ADMIN_PASSWORD ?? "").trim()
+  if (!env.DB) return unready("base")
+  if (!mail || password.length < 12) return unready("acceso")
   const cookie = (value: string, age: number) =>
     `admin=${value}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${age}` +
     (url.protocol === "https:" ? "; Secure" : "")
@@ -40,7 +54,11 @@ export async function admin(request: Request, env: Bindings, url: URL) {
 
   if (path === "/api/admin") {
     if (method !== "GET") return problem(405)
-    if (!token) return problem(401)
+    if (!token) {
+      // Avisa antes de pedir la contraseña si la base no está lista.
+      await env.DB.prepare("select 1 from admin_sessions limit 1").bind().first()
+      return problem(401)
+    }
     const session = await env.DB.prepare(
       "select 1 as ok from admin_sessions where token_hash = ? and expires_at > now()",
     )
@@ -78,7 +96,7 @@ export async function admin(request: Request, env: Bindings, url: URL) {
     .bind()
     .first<{ count: number }>()
   if (failures!.count >= MAX_FAILURES) return problem(429)
-  const valid = await same(normalize(given.email) + "\n" + given.password, mail + "\n" + password)
+  const valid = await same(normalize(given.email) + "\n" + given.password.trim(), mail + "\n" + password)
   if (!valid) {
     await env.DB.prepare("insert into login_failures default values").bind().run()
     await env.DB.prepare("delete from login_failures where failed_at < now() - interval '1 day'")

@@ -2048,3 +2048,19 @@ progress::-moz-progress-bar {
 .adm h1 {
   font-size: 40px;
 }
+.eye {
+  position: relative;
+}
+.eye input {
+  padding-right: 54px;
+}
+.eye button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: var(--r);
+}

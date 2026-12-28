@@ -147,6 +147,8 @@ export async function api(request: Request, env: Bindings) {
     const payload = JSON.parse(body)
     return await checkout(env, owner, payload, url.origin)
   } catch (error) {
-    return problem(error instanceof SyntaxError ? 400 : 502)
+    if (error instanceof SyntaxError) return problem(400)
+    console.error("Falla de la API:", error)
+    return problem(502)
   }
 }

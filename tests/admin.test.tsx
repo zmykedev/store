@@ -38,7 +38,7 @@ it("entra, muestra los totales y cierra la sesión", async () => {
   expect(await screen.findByLabelText("Correo")).toBeVisible()
 })
 it("explica por qué no se pudo entrar", async () => {
-  const mock = answers([401], [401], [429], [0])
+  const mock = answers([401], [401], [429], [503, { reason: "tablas" }], [0])
   render(<AdminPage />)
   await screen.findByLabelText("Correo")
   fill("", "")
@@ -49,12 +49,21 @@ it("explica por qué no se pudo entrar", async () => {
   fill("yo@tienda.cl", "otra")
   expect(await screen.findByText(/demasiados intentos/)).toBeVisible()
   fill("yo@tienda.cl", "buena")
+  expect(await screen.findByText(/npm run migrate/)).toBeVisible()
+  fill("yo@tienda.cl", "buena")
   expect(await screen.findByText(/No pudimos iniciar la sesión/)).toBeVisible()
 })
-it.each([404, 503])("avisa si la administración no está conectada (%i)", async (status) => {
-  answers([status])
+it.each([
+  [404, {}, /desde Render/],
+  [503, { reason: "base" }, /DATABASE_URL/],
+  [503, { reason: "acceso" }, /ADMIN_PASSWORD/],
+  [503, { reason: "tablas" }, /npm run migrate/],
+  [503, { reason: "conexion" }, /registro del servidor/],
+  [503, {}, /No pudimos leer/],
+])("explica qué falta conectar (%i %o)", async (status, data, text) => {
+  answers([status, data])
   render(<AdminPage />)
-  expect(await screen.findByText(/todavía no está conectada/)).toBeVisible()
+  expect(await screen.findByText(text)).toBeVisible()
   expect(screen.queryByLabelText("Correo")).toBeNull()
 })
 it("permite reintentar si falla la lectura", async () => {
@@ -67,4 +76,17 @@ it("permite reintentar si falla la lectura", async () => {
   await screen.findByText(/No pudimos leer/)
   retry()
   expect(await screen.findByText("Pedidos guardados")).toBeVisible()
+})
+it("muestra y vuelve a ocultar la contraseña sin enviarla", async () => {
+  const mock = answers([401])
+  render(<AdminPage />)
+  const input = await screen.findByLabelText("Contraseña")
+  fireEvent.change(input, { target: { value: "una-clave-larga" } })
+  expect(input).toHaveAttribute("type", "password")
+  fireEvent.click(screen.getByRole("button", { name: "Mostrar contraseña" }))
+  expect(input).toHaveAttribute("type", "text")
+  expect(input).toHaveValue("una-clave-larga")
+  fireEvent.click(screen.getByRole("button", { name: "Ocultar contraseña" }))
+  expect(input).toHaveAttribute("type", "password")
+  expect(mock).toHaveBeenCalledTimes(1)
 })

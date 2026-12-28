@@ -1,9 +1,26 @@
 "use client"
 import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { Eye, EyeOff } from "lucide-react"
 import { Logo } from "./brand"
 
 type Totals = { products: number; orders: number }
-type View = "loading" | "login" | "unavailable" | "error" | Totals
+const missing = {
+  servidor:
+    "Esta dirección no tiene conectado el servidor de la tienda. Abre la administración desde Render.",
+  base: "Falta definir DATABASE_URL en el servidor.",
+  acceso:
+    "Falta definir ADMIN_EMAIL o ADMIN_PASSWORD en el servidor, o la contraseña tiene menos de 12 caracteres.",
+  tablas: "La base de datos todavía no tiene las tablas. Falta ejecutar npm run migrate en el servidor.",
+  conexion: "El servidor no pudo usar la base de datos. Revisa DATABASE_URL y el registro del servidor.",
+}
+type View = "loading" | "login" | "error" | { missing: string } | Totals
+/** 404: páginas publicadas sin servidor. 503: al servidor le falta algo y dice qué. */
+async function whatIsMissing(response: Response) {
+  if (response.status === 404) return missing.servidor
+  if (response.status !== 503) return null
+  const { reason } = (await response.json().catch(() => ({}))) as { reason?: keyof typeof missing }
+  return (reason && missing[reason]) ?? null
+}
 
 const post = (path: string, data: unknown = {}) =>
   fetch("/api/admin/" + path, {
@@ -16,8 +33,8 @@ async function read(): Promise<View> {
     const response = await fetch("/api/admin", { cache: "no-store" })
     if (response.ok) return (await response.json()) as Totals
     if (response.status === 401) return "login"
-    // 404: páginas publicadas sin servidor. 503: servidor sin las variables de administración.
-    return response.status === 404 || response.status === 503 ? "unavailable" : "error"
+    const text = await whatIsMissing(response)
+    return text ? { missing: text } : "error"
   } catch {
     return "error"
   }
@@ -30,6 +47,7 @@ const loginErrors: Record<number, string> = {
 function Login({ done }: { done: () => Promise<void> }) {
   const [mail, setMail] = useState("")
   const [password, setPassword] = useState("")
+  const [shown, setShown] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const submit = async (e: FormEvent) => {
@@ -38,12 +56,13 @@ function Login({ done }: { done: () => Promise<void> }) {
     if (!mail.trim() || !password) return setError("Escribe tu correo y tu contraseña.")
     setBusy(true)
     setError("")
-    const status = await post("login", { email: mail, password }).then(
-      (response) => response.status,
-      () => 0,
-    )
-    if (status === 200) await done()
-    else setError(loginErrors[status] ?? "No pudimos iniciar la sesión. Vuelve a intentarlo.")
+    const response = await post("login", { email: mail, password }).catch(() => null)
+    if (response?.ok) await done()
+    else
+      setError(
+        (response && (loginErrors[response.status] ?? (await whatIsMissing(response)))) ??
+          "No pudimos iniciar la sesión. Vuelve a intentarlo.",
+      )
     setBusy(false)
   }
   return (
@@ -58,16 +77,29 @@ function Login({ done }: { done: () => Promise<void> }) {
           onChange={(e) => setMail(e.target.value)}
         />
       </label>
-      <label className="fld">
-        <span>Contraseña</span>
-        <input
-          type="password"
-          name="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
+      <div className="fld">
+        <label htmlFor="password">Contraseña</label>
+        <div className="eye">
+          <input
+            id="password"
+            type={shown ? "text" : "password"}
+            name="password"
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <button
+            type="button"
+            aria-label={shown ? "Ocultar contraseña" : "Mostrar contraseña"}
+            onClick={() => setShown(!shown)}
+          >
+            {shown ? <EyeOff size={22} aria-hidden="true" /> : <Eye size={22} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
       {error && (
         <p className="err" role="alert">
           {error}
@@ -123,9 +155,7 @@ export function Admin() {
       <Logo />
       <h1>Administración</h1>
       {view === "loading" && <p role="status">Cargando…</p>}
-      {view === "unavailable" && (
-        <p>La administración todavía no está conectada. Los pasos están en el README del proyecto.</p>
-      )}
+      {typeof view === "object" && "missing" in view && <p role="alert">{view.missing}</p>}
       {view === "error" && (
         <div className="pcol">
           <p className="err" role="alert">
@@ -137,7 +167,9 @@ export function Admin() {
         </div>
       )}
       {view === "login" && <Login done={load} />}
-      {typeof view === "object" && <Panel totals={view} left={() => setView("login")} />}
+      {typeof view === "object" && "products" in view && (
+        <Panel totals={view} left={() => setView("login")} />
+      )}
     </main>
   )
 }
