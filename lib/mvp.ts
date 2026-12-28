@@ -42,7 +42,7 @@ export const plan: Story[] = [
     story: "Como dueño, quiero guardar productos y pedidos en una base de datos, para no perder información.",
     criteria: ["Base de datos creada en Render", "Tablas definidas", "Tienda conectada a la base"],
     priority: "alta",
-    status: "doing",
+    status: "done",
   },
   {
     code: "HU-03",
