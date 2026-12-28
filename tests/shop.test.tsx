@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest"
+import { features } from "@/lib/features"
 import { within, render, screen, fireEvent, waitFor } from "@testing-library/react"
 import Home from "@/app/page"
 import { Checkout, PaymentResult } from "@/components/commerce"
@@ -111,19 +112,31 @@ describe("Viaje de compra", () => {
     fireEvent.change(screen.getByLabelText("Ordenar productos"), { target: { value: "Menor precio" } })
     expect(cards()[0]).toHaveTextContent("Estuche de viaje")
   })
-  it("elige producto y variante en la ficha, acerca la foto y muestra el modelo 3D", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
+  it("elige producto y variante en la ficha, y acerca la foto", async () => {
     render(<Home />)
     const detail = within(screen.getByRole("region", { name: "Producto elegido" }))
     fireEvent.click(screen.getByRole("link", { name: "Ver Teclado compacto" }))
     expect(detail.getByRole("heading")).toHaveTextContent("Teclado compacto")
-    expect(detail.queryByText("Ver en 3D")).toBeNull()
     click("Inglés")
     click("Acercar foto")
     expect(btn("Alejar foto")).toHaveAttribute("aria-pressed", "true")
     click("Agregar al carrito")
     expect(readSession().bag).toEqual([{ id: "teclado", size: "Inglés", quantity: 1 }])
     await close()
+    fireEvent.click(detail.getByRole("button", { name: "Ver Lámpara LED de escritorio" }))
+    expect(detail.getByAltText("Lámpara LED de escritorio, blanco cálido")).toBeVisible()
+  })
+  it("oculta la vista 3D mientras está desactivada", () => {
+    render(<Home />)
+    expect(screen.queryByText("Ver en 3D")).toBeNull()
+  })
+  it("muestra el modelo 3D al activarlo, solo en productos que lo tienen", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
+    vi.spyOn(features, "view3d", "get").mockReturnValue(true)
+    render(<Home />)
+    const detail = within(screen.getByRole("region", { name: "Producto elegido" }))
+    fireEvent.click(screen.getByRole("link", { name: "Ver Teclado compacto" }))
+    expect(detail.queryByText("Ver en 3D")).toBeNull()
     fireEvent.click(detail.getByRole("button", { name: "Ver Lámpara LED de escritorio" }))
     click("Ver en 3D")
     expect(await screen.findByRole("slider")).toBeVisible()
