@@ -1,15 +1,20 @@
 "use client"
 import { useState } from "react"
-import { byId, products } from "@/lib/store"
-import { Categories, Detail, Faq, Header, Hero, Products, Sets, Shipping, type Tab } from "./catalog"
+import { ALL, byId, products } from "@/lib/store"
+import { Categories, Detail, Faq, Header, Hero, Products, Shipping, Waiting } from "./catalog"
 import { Purchase, useShop } from "./shop"
 import { Footer } from "./terms"
+import { useCatalog } from "./use-catalog"
 export function Store() {
-  const shop = useShop()
+  const { state, load } = useCatalog()
+  const loaded = state === "ready"
+  const shop = useShop(loaded)
   const { add, bag, change, customer, likes, openBag, save, update } = shop
-  const [tab, setTab] = useState<Tab>("Todo")
+  const [tab, setTab] = useState(ALL)
   const [query, setQuery] = useState("")
-  const [selected, select] = useState(products[0].id)
+  const [selected, select] = useState("")
+  // Los que tienen página propia no se muestran en la ficha.
+  const shown = byId(selected) ?? products.find((p) => !p.page)
   return (
     <div className="pg">
       <a className="skip" href="#productos">
@@ -17,38 +22,44 @@ export function Store() {
       </a>
       <Header />
       <main>
-        <Hero />
-        <Categories
-          pick={(c) => {
-            setTab(c)
-            setQuery("")
-          }}
-        />
-        <Products
-          tab={tab}
-          pick={setTab}
-          query={query}
-          search={setQuery}
-          likes={likes}
-          save={save}
-          bag={bag}
-          add={add}
-          update={update}
-          view={select}
-        />
-        <Detail
-          product={byId(selected)!}
-          view={select}
-          bag={bag}
-          region={customer.region}
-          add={add}
-          buyNow={(line) => {
-            shop.put([line])
-            shop.proceed()
-          }}
-          openBag={openBag}
-        />
-        <Sets bag={bag} add={add} />
+        <Hero loading={state === "loading"} view={select} />
+        {loaded ? (
+          <>
+            <Categories
+              pick={(c) => {
+                setTab(c)
+                setQuery("")
+              }}
+            />
+            <Products
+              tab={tab}
+              pick={setTab}
+              query={query}
+              search={setQuery}
+              likes={likes}
+              save={save}
+              bag={bag}
+              add={add}
+              update={update}
+              view={select}
+            />
+            {shown && (
+              <Detail
+                product={shown}
+                bag={bag}
+                region={customer.region}
+                add={add}
+                buyNow={(line) => {
+                  shop.put([line])
+                  shop.proceed()
+                }}
+                openBag={openBag}
+              />
+            )}
+          </>
+        ) : (
+          <Waiting failed={state === "error"} retry={load} />
+        )}
         <Shipping
           region={customer.region}
           choose={(region) => {

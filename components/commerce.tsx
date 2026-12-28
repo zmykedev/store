@@ -1,7 +1,7 @@
 import {
-  MAX,
   byId,
   imageOf,
+  limitOf,
   lineImage,
   priceOf,
   lineKey,
@@ -111,7 +111,7 @@ export function Bag({
               <button
                 type="button"
                 aria-label={"Agregar uno: " + label}
-                disabled={line.quantity === MAX}
+                disabled={line.quantity >= limitOf(line)}
                 onClick={() => update(line, line.quantity + 1)}
               >
                 +

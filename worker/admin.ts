@@ -1,6 +1,7 @@
 import type { Bindings } from "./api"
 import { adminOrders } from "./orders.ts"
 import { readSettings, saveSetting } from "./settings.ts"
+import { catalogAdmin } from "./catalog.ts"
 const DAYS = 7
 // Respaldo para todos los visitantes juntos. Un número bajo permitiría a cualquiera dejar fuera al dueño;
 // el límite por visitante está en scripts/server.mjs.
@@ -64,14 +65,28 @@ async function handle(request: Request, env: Bindings, url: URL) {
       .bind(await hashOf(token, mail, password))
       .first())
 
-  if (path === "/api/admin") {
-    if (method !== "GET") return problem(405)
+  if (path !== "/api/admin/login" && path !== "/api/admin/logout") {
+    if (path === "/api/admin" && method !== "GET") return problem(405)
     if (!token) {
       // Avisa antes de pedir la contraseña si la base no está lista.
       await env.DB.prepare("select 1 from admin_sessions limit 1").bind().first()
       return problem(401)
     }
     if (!(await signedIn())) return problem(401)
+    if (path === "/api/admin/orders" || path.startsWith("/api/admin/orders/"))
+      return adminOrders(request, env, url)
+    if (path === "/api/admin/settings") {
+      if (method === "GET") return reply(await readSettings(env.DB))
+      if (method !== "POST") return problem(405)
+      if (request.headers.get("origin") !== url.origin) return problem(403)
+      if (!request.headers.get("content-type")?.startsWith("application/json")) return problem(415)
+      const body = await request.text()
+      if (body.length > 8000) return problem(413)
+      const change = JSON.parse(body) as { section?: unknown; value?: unknown } | null
+      const errors = await saveSetting(env.DB, change?.section, change?.value)
+      return errors ? reply({ errors }, 422) : reply(await readSettings(env.DB))
+    }
+    if (path !== "/api/admin") return catalogAdmin(request, env, url)
     return reply(
       await env.DB.prepare(
         "select (select count(*)::int from products) as products, (select count(*)::int from orders) as orders",
@@ -81,23 +96,6 @@ async function handle(request: Request, env: Bindings, url: URL) {
     )
   }
 
-  if (path === "/api/admin/orders" || path.startsWith("/api/admin/orders/"))
-    return (await signedIn()) ? await adminOrders(request, env, url) : problem(401)
-
-  if (path === "/api/admin/settings") {
-    if (!(await signedIn())) return problem(401)
-    if (method === "GET") return reply(await readSettings(env.DB))
-    if (method !== "POST") return problem(405)
-    if (request.headers.get("origin") !== url.origin) return problem(403)
-    if (!request.headers.get("content-type")?.startsWith("application/json")) return problem(415)
-    const body = await request.text()
-    if (body.length > 8000) return problem(413)
-    const change = JSON.parse(body) as { section?: unknown; value?: unknown } | null
-    const errors = await saveSetting(env.DB, change?.section, change?.value)
-    return errors ? reply({ errors }, 422) : reply(await readSettings(env.DB))
-  }
-
-  if (path !== "/api/admin/login" && path !== "/api/admin/logout") return problem(404)
   if (method !== "POST") return problem(405)
   if (request.headers.get("origin") !== url.origin) return problem(403)
   if (path === "/api/admin/logout") {

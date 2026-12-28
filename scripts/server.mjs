@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
 
 const LIMIT = 64 * 1024
+/** Un poco más que MAX_PHOTO_BYTES de worker/catalog.ts, para que ahí se explique el error. */
+const PHOTO_LIMIT = 2_100_000
 const COOKIE = "comprador"
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 const MINUTE = 60_000
@@ -64,8 +66,35 @@ export function database(pool) {
             run: rows,
             first: async () => (await rows())[0] ?? null,
             all: async () => ({ results: await rows() }),
+            text,
+            values,
           }
         },
+      }
+    },
+    /** Ejecuta varias consultas en una transacción: si una falla, no se guarda ninguna. */
+    async batch(statements) {
+      const all = async (client) => {
+        const results = []
+        for (const { text, values } of statements)
+          results.push({ results: (await client.query(text, values)).rows })
+        return results
+      }
+      // PGlite tiene una sola conexión y su propia forma de abrir una transacción.
+      if (pool.transaction) return pool.transaction(all)
+      const client = await pool.connect()
+      let failure
+      try {
+        await client.query("begin")
+        const results = await all(client)
+        await client.query("commit")
+        return results
+      } catch (error) {
+        failure = error
+        await client.query("rollback").catch(() => {})
+        throw error
+      } finally {
+        client.release(failure)
       }
     },
   }
@@ -89,6 +118,8 @@ export function listener(handle, { pool, env, behindRender = false }) {
   const login = limiter(10, 15 * MINUTE)
   // Varios clientes pueden compartir la dirección de su red móvil: el límite deja espacio para eso.
   const orders = limiter(20, 15 * MINUTE)
+  // Una página muestra muchas fotos a la vez, y cada una se lee de la base.
+  const photos = limiter(600, MINUTE)
   return async (req, res) => {
     for (const [name, value] of Object.entries(SECURITY)) res.setHeader(name, value)
     try {
@@ -105,14 +136,17 @@ export function listener(handle, { pool, env, behindRender = false }) {
         return res.end(JSON.stringify({ ok: true, database: await health(pool) }))
       }
       const isApi = url.pathname.startsWith("/api/")
-      if (isApi) {
+      const isPhoto = url.pathname.startsWith("/fotos/")
+      if (isApi || isPhoto) {
         const visitor = visitorOf(req, behindRender)
         const isLogin = url.pathname.startsWith("/api/admin/login")
         const isOrder = req.method === "POST" && url.pathname.startsWith("/api/orders")
-        if (
-          visitor &&
-          (!general(visitor) || (isLogin && !login(visitor)) || (isOrder && !orders(visitor)))
-        ) {
+        const allowed =
+          !visitor ||
+          ((isPhoto ? photos : general)(visitor) &&
+            (!isLogin || login(visitor)) &&
+            (!isOrder || orders(visitor)))
+        if (!allowed) {
           res.writeHead(429, {
             "Content-Type": "application/json",
             "Cache-Control": "no-store",
@@ -124,9 +158,10 @@ export function listener(handle, { pool, env, behindRender = false }) {
       }
       const chunks = []
       let size = 0
+      const limit = url.pathname.startsWith("/api/admin/photos") ? PHOTO_LIMIT : LIMIT
       for await (const chunk of req) {
         size += chunk.length
-        if (size > LIMIT) {
+        if (size > limit) {
           res.writeHead(413, { Connection: "close" })
           return res.end()
         }

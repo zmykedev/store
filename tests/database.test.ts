@@ -3,9 +3,10 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { PGlite } from "@electric-sql/pglite"
-import { afterAll, beforeAll, expect, it } from "vitest"
+import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { migrate } from "@/scripts/migrations.mjs"
 import { database } from "@/scripts/server.mjs"
+import { PACK_PRICE, SINGLE_PRICE, packSizes, singleSizes } from "@/lib/pack"
 const db = new PGlite()
 const files = readdirSync("migrations").sort()
 const rows = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows
@@ -16,11 +17,11 @@ beforeAll(async () => {
     insert into products (id, category_id, name) values ('cortador', 'hogar', 'Cortador');
     insert into variants (product_id, name, price) values ('cortador', 'Única', 19990);
     insert into variant_suppliers (variant_id, url, cost)
-      select id, 'https://es.aliexpress.com/item/1.html', 11781 from variants;
+      select id, 'https://es.aliexpress.com/item/1.html', 11781 from variants where product_id = 'cortador';
     insert into orders (customer_name, phone, region, comuna, address, subtotal, shipping)
       values ('Ana', '+56900000000', 'Maule', 'Talca', 'Calle 1', 19990, 3990);
     insert into order_items (order_id, variant_id, product_name, variant_name, price, quantity)
-      select o.id, v.id, 'Cortador', 'Única', 19990, 1 from orders o, variants v;
+      select o.id, v.id, 'Cortador', 'Única', 19990, 1 from orders o, variants v where v.product_id = 'cortador';
     insert into purchases (order_id, supplier_order) select id, '8100' from orders;
   `)
 })
@@ -31,7 +32,7 @@ it("aplica cada migración una sola vez", async () => {
 it("si una migración falla, no deja cambios a medias", async () => {
   const folder = mkdtempSync(join(tmpdir(), "migraciones-"))
   try {
-    writeFileSync(join(folder, "0002_mala.sql"), "create table a_medias (id int); select no_existe;")
+    writeFileSync(join(folder, "0009_mala.sql"), "create table a_medias (id int); select no_existe;")
     await expect(migrate(db, folder)).rejects.toThrow(/no_existe/)
     expect(await rows("select to_regclass('a_medias') as tabla")).toEqual([{ tabla: null }])
     expect(await rows("select name from schema_migrations order by name")).toEqual(
@@ -52,7 +53,56 @@ it("numera los pedidos, calcula el total y los crea sin confirmar", async () => 
   expect(await rows("select number, status, total from orders")).toEqual([
     { number: 1001, status: "new", total: 23980 },
   ])
-  expect(await rows("select visible from products")).toEqual([{ visible: false }])
+  expect(await rows("select visible from products where id = 'cortador'")).toEqual([{ visible: false }])
+})
+it("pasa las zapatillas de agua a la base con los nombres y precios de su página", async () => {
+  const variants = await rows(
+    "select name, price, stock from variants where product_id = 'pack-zapatillas-agua' order by position",
+  )
+  expect(variants).toEqual([
+    ...singleSizes.map((name) => ({ name, price: SINGLE_PRICE, stock: null })),
+    ...packSizes.map((name) => ({ name, price: PACK_PRICE, stock: null })),
+  ])
+})
+it("guarda varias consultas juntas o ninguna, y permite intercambiar nombres", async () => {
+  const DB = database(db)
+  const rename = (from: string, to: string) =>
+    DB.prepare(
+      "update variants set name = ? where product_id = 'pack-zapatillas-agua' and name = ?",
+    ).bind(to, from)
+  const [a, b] = singleSizes
+  const first = async () =>
+    (
+      await rows(
+        "select name from variants where product_id = 'pack-zapatillas-agua' order by position limit 2",
+      )
+    ).map((row) => row.name)
+  await expect(DB.batch([rename(a, "otro"), rename(b, "otro")])).rejects.toThrow(/unique/)
+  expect(await first()).toEqual([a, b])
+  await DB.batch([rename(a, "x"), rename(b, a), rename("x", b)])
+  expect(await first()).toEqual([b, a])
+})
+it("usa una sola conexión para la transacción y la devuelve", async () => {
+  const client = {
+    query: vi.fn(async (sql: string) => {
+      if (sql === "mala") throw new Error("falla")
+      return { rows: [{ sql }] }
+    }),
+    release: vi.fn(),
+  }
+  const DB = database({ connect: async () => client } as never)
+  const batch = (sql: string) => DB.batch([DB.prepare(sql).bind()])
+  expect(await batch("select 1")).toEqual([{ results: [{ sql: "select 1" }] }])
+  await expect(batch("mala")).rejects.toThrow("falla")
+  expect(client.query.mock.calls.map(([sql]) => sql)).toEqual([
+    "begin",
+    "select 1",
+    "commit",
+    "begin",
+    "mala",
+    "rollback",
+  ])
+  expect(client.release).toHaveBeenCalledTimes(2)
 })
 it("rechaza estados, precios y enlaces inválidos", async () => {
   for (const sql of [
