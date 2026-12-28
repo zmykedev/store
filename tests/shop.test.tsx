@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest"
 import { features } from "@/lib/features"
-import { within, render, screen, fireEvent, waitFor } from "@testing-library/react"
+import { act, within, render, screen, fireEvent, waitFor } from "@testing-library/react"
 import Home from "@/app/page"
 import { Checkout, PaymentResult } from "@/components/commerce"
 import { MAX, readSession } from "@/lib/store"
@@ -27,11 +27,11 @@ const fill = (scope: Pick<typeof screen, "getByLabelText">) => {
 }
 const registerForm = () => within(document.getElementById("registro")!)
 describe("Viaje de compra", () => {
-  it("ajusta cantidades en el carrito y calcula el envío", async () => {
+  it("ajusta cantidades en el carro y calcula el envío", async () => {
     render(<Home />)
-    click("Agregar al carrito: Audífonos inalámbricos")
-    expect(btn("Agregar al carrito: Audífonos inalámbricos")).toHaveTextContent("Otro más")
-    click("Abrir carrito, 1 producto")
+    click("Agregar al carro: Audífonos inalámbricos")
+    expect(screen.queryByRole("dialog")).toBeNull()
+    click("Abrir carro, 1 producto")
     expect(dialog().getByText("$38.980")).toBeVisible()
     expect(dialog().getByText("Te faltan $45.010 para el envío gratis.")).toBeVisible()
     hit("Agregar uno: Audífonos inalámbricos")
@@ -44,13 +44,17 @@ describe("Viaje de compra", () => {
   it("compra con registro y pago de ejemplo", async () => {
     localStorage.setItem("premium-max.v1", JSON.stringify({ bag: [line], likes: [] }))
     render(<Home />)
-    click("Abrir carrito, 1 producto")
-    hit("Registrarse y comprar")
+    click("Abrir carro, 1 producto")
+    expect(dialog().getByText("Carro")).toHaveAttribute("aria-current", "step")
+    hit("Continuar con la compra")
+    expect(dialog().getByText("Registro")).toHaveAttribute("aria-current", "step")
     fill(dialog())
     hit("Crear cuenta")
     expect(dialog().getByText("Creando cuenta…")).toHaveAttribute("aria-busy", "true")
     hit("Creando cuenta…")
     await screen.findByText("Revisa tu compra", {}, { timeout: 2000 })
+    expect(dialog().queryByText("Registro")).toBeNull()
+    expect(dialog().getByText("1 producto")).toBeVisible()
     expect(dialog().getByText("Maule")).toBeVisible()
     expect(dialog().getByText("ana@correo.cl")).toBeVisible()
     const fetch = network({ preview: true })
@@ -61,14 +65,15 @@ describe("Viaje de compra", () => {
     await closed()
     expect(readSession().bag).toEqual([])
     expect(JSON.stringify({ ...localStorage })).not.toContain("secreta")
-    click("Abrir carrito, 0 productos")
-    expect(dialog().getByText(/Tu carrito está vacío/)).toBeVisible()
-    await close()
+    click("Abrir carro, 0 productos")
+    expect(dialog().getByText(/Tu carro está vacío/)).toBeVisible()
+    hit("Ver productos")
+    await closed()
     fireEvent.click(screen.getAllByRole("button", { name: "Hola, Ana" })[0])
     hit("Ver productos")
     await closed()
-    click("Agregar al carrito: Mouse inalámbrico")
-    click("Abrir carrito, 1 producto")
+    click("Agregar al carro: Mouse inalámbrico")
+    click("Abrir carro, 1 producto")
     hit("Ir a pagar")
     expect(dialog().getByText("Revisa tu compra")).toBeVisible()
   })
@@ -120,9 +125,8 @@ describe("Viaje de compra", () => {
     click("Inglés")
     click("Acercar foto")
     expect(btn("Alejar foto")).toHaveAttribute("aria-pressed", "true")
-    click("Agregar al carrito")
+    click("Agregar al carro")
     expect(readSession().bag).toEqual([{ id: "teclado", size: "Inglés", quantity: 1 }])
-    await close()
     fireEvent.click(detail.getByRole("button", { name: "Ver Lámpara LED de escritorio" }))
     expect(detail.getByAltText("Lámpara LED de escritorio, blanco cálido")).toBeVisible()
   })
@@ -143,13 +147,89 @@ describe("Viaje de compra", () => {
     click("Ver foto")
     expect(detail.getByAltText("Lámpara LED de escritorio, blanco cálido")).toBeVisible()
   })
-  it("agrega los conjuntos completos", async () => {
+  it("agrega los conjuntos completos y los deshace", () => {
     render(<Home />)
-    click("Agregar los 3 por $51.970")
-    expect(dialog().getByText("$51.970")).toBeVisible()
-    await close()
-    click("Agregar los 3 por $77.970")
+    const [home, desk] = screen.getAllByRole("button", { name: "Agregar los 3 al carro" })
+    fireEvent.click(home)
+    expect(screen.getByText("Agregado al carro: 3 productos en tu carro")).toBeInTheDocument()
+    expect(btn("Abrir carro, 3 productos")).toHaveTextContent("$51.970")
+    fireEvent.click(desk)
     expect(readSession().bag).toHaveLength(6)
+    click("Deshacer")
+    expect(readSession().bag.map((l) => l.id)).toEqual(["termo", "lampara", "cesta"])
+    expect(btn("Abrir carro, 3 productos")).toHaveFocus()
+  })
+  it("cambia la cantidad desde la tarjeta sin perder el foco", () => {
+    render(<Home />)
+    click("Agregar al carro: Mouse inalámbrico")
+    expect(btn("Sumar uno: Mouse inalámbrico")).toHaveFocus()
+    click("Sumar uno: Mouse inalámbrico")
+    expect(readSession().bag[0].quantity).toBe(2)
+    click("Restar uno: Mouse inalámbrico")
+    click("Quitar del carro: Mouse inalámbrico")
+    expect(readSession().bag).toEqual([])
+    expect(btn("Agregar al carro: Mouse inalámbrico")).toHaveFocus()
+  })
+  it("agrega varias unidades desde la ficha y avisa", () => {
+    vi.useFakeTimers()
+    try {
+      render(<Home />)
+      click("Sumar uno")
+      click("Sumar uno")
+      click("Restar uno")
+      expect(screen.getByText("2 por $69.980")).toBeVisible()
+      click("Agregar al carro")
+      expect(readSession().bag).toEqual([{ ...line, quantity: 2 }])
+      const notice = screen.getByText("Agregado al carro: Audífonos inalámbricos, 2 unidades")
+      expect(btn("Restar uno")).toBeDisabled()
+      act(() => vi.advanceTimersByTime(5000))
+      expect(notice).toBeEmptyDOMElement()
+      click("Ya tienes 2 en tu carro. Ver carro")
+      expect(dialog().getByText("Tu carro")).toBeVisible()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it("compra ahora, vuelve al carro, suma una sugerencia y elimina", () => {
+    render(<Home />)
+    click("Comprar ahora")
+    expect(dialog().getByText("Crea tu cuenta")).toBeVisible()
+    hit("Volver al carro")
+    expect(readSession().bag).toEqual([line])
+    hit("Sumar al carro: Teclado compacto")
+    expect(dialog().getByText("Te faltan $20 para el envío gratis.")).toBeVisible()
+    expect(dialog().getAllByText("Con este, el envío es gratis")).toHaveLength(2)
+    hit("Sumar al carro: Estuche de viaje")
+    expect(dialog().getByText("Tu envío es gratis.")).toBeVisible()
+    expect(dialog().queryByText("Puedes sumar")).toBeNull()
+    hit("Eliminar del carro: Teclado compacto, Español")
+    expect(readSession().bag.map((l) => l.id)).toEqual(["audio-pro", "organizador"])
+  })
+  it("volver al carro durante el registro no salta al pago", async () => {
+    render(<Home />)
+    click("Comprar ahora")
+    fill(dialog())
+    hit("Crear cuenta")
+    hit("Volver al carro")
+    expect(await screen.findByText("Ir a pagar", {}, { timeout: 2000 })).toBeVisible()
+    expect(dialog().getByText("Tu carro")).toBeVisible()
+  })
+  it("lleva la foto al carro y la retira al terminar", () => {
+    const trips: { onfinish?: () => void; oncancel?: () => void }[] = []
+    const animate = vi.fn(() => trips[trips.push({}) - 1])
+    Object.assign(HTMLElement.prototype, { animate })
+    try {
+      render(<Home />)
+      click("Agregar al carro: Mouse inalámbrico")
+      click("Agregar al carro: Teclado compacto")
+      expect(document.querySelectorAll(".ghost-photo")).toHaveLength(2)
+      trips[0].onfinish!()
+      trips[1].oncancel!()
+      expect(document.querySelector(".ghost-photo")).toBeNull()
+      expect(animate).toHaveBeenCalledTimes(3)
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, "animate")
+    }
   })
   it("informa el límite por variante", () => {
     localStorage.setItem(
@@ -157,19 +237,20 @@ describe("Viaje de compra", () => {
       JSON.stringify({ bag: [{ ...line, quantity: MAX }], likes: [] }),
     )
     render(<Home />)
-    expect(btn("Agregar al carrito")).toBeDisabled()
-    expect(btn("Agregar al carrito: Audífonos inalámbricos")).toBeDisabled()
+    expect(btn("Agregar al carro")).toBeDisabled()
+    expect(btn("Comprar ahora")).toBeDisabled()
+    expect(btn("Sumar uno: Audífonos inalámbricos")).toBeDisabled()
     expect(screen.getByRole("alert")).toHaveTextContent("límite")
     click("Negro")
-    expect(btn("Agregar al carrito")).toBeEnabled()
+    expect(btn("Agregar al carro")).toBeEnabled()
   })
   it("tolera el bloqueo de almacenamiento local", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error()
     })
     render(<Home />)
-    click("Agregar al carrito: Mouse inalámbrico")
-    expect(btn("Abrir carrito, 1 producto")).toBeVisible()
+    click("Agregar al carro: Mouse inalámbrico")
+    expect(btn("Abrir carro, 1 producto")).toBeVisible()
   })
   it("muestra un error recuperable si no responde el proveedor", async () => {
     const done = vi.fn()

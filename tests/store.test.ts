@@ -15,6 +15,9 @@ import {
   lineKey,
   MAX,
   addLines,
+  addedTo,
+  removeLines,
+  suggest,
   canAdd,
   defaultLine,
   checkAccount,
@@ -37,6 +40,30 @@ it("agrega varias líneas sin superar el límite por variante", () => {
   const full = [{ ...lines[0], quantity: MAX }]
   expect(canAdd(full, lines[0])).toBe(false)
   expect(canAdd(full, lines[1])).toBe(true)
+})
+it("agrega varias unidades hasta el límite y deshace solo lo que entró", () => {
+  const five = { ...tee, quantity: 5 }
+  const before = addLines([], [five])
+  const after = addLines(before, [five])
+  expect(after[0].quantity).toBe(MAX)
+  const added = addedTo(before, after, [five])
+  expect(added).toEqual([{ ...tee, quantity: 3 }])
+  expect(removeLines(after, added)).toEqual(before)
+  expect(removeLines(before, [{ ...tee, quantity: MAX }])).toEqual([])
+  expect(addLines(after, [tee])).toBe(after)
+})
+it("sugiere productos para llegar al envío gratis", () => {
+  const ids = (bag: Parameters<typeof suggest>[0]) => suggest(bag).map((s) => [s.product.id, s.free])
+  expect(ids([])).toEqual([])
+  expect(ids([tee])).toEqual([
+    ["teclado", false],
+    ["parlante", false],
+  ])
+  expect(ids([{ ...tee, quantity: 2 }])).toEqual([
+    ["cesta", true],
+    ["mouse", true],
+  ])
+  expect(ids([{ ...tee, quantity: 3 }])).toEqual([])
 })
 it("valida los cuatro datos del registro", () => {
   const good = { nombre: "Ana", correo: "ana@correo.cl", region: "Maule", clave: "12345678" }

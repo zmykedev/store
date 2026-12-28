@@ -1,5 +1,12 @@
 import { demoProducts } from "./demo-catalog.ts"
-export const categories = ["Todo", "Tecnología", "Hogar", "Organización", "Oficina", "Accesorios"] as const
+export const categories = [
+  "Todo",
+  "Tecnología",
+  "Hogar",
+  "Organización",
+  "Oficina",
+  "Accesorios",
+] as const
 export type Category = (typeof categories)[number]
 export type Product = {
   id: string
@@ -62,6 +69,7 @@ export function setQuantity(lines: Line[], item: Line, quantity: number) {
   if (rest.length === lines.length) return lines.length < 25 ? [...lines, next] : lines
   return lines.map((line) => (lineKey(line) === lineKey(item) ? next : line))
 }
+export const plural = (n: number) => n + (n === 1 ? " producto" : " productos")
 export const units = (lines: Line[]) => lines.reduce((sum, line) => sum + line.quantity, 0)
 export const subtotal = (lines: Line[]) =>
   lines.reduce((sum, line) => sum + line.quantity * byId(line.id)!.price, 0)
@@ -88,12 +96,33 @@ export const sets = {
   escritorio: ["teclado", "mouse", "soporte"],
 }
 export const defaultLine = (p: Product): Line => ({ id: p.id, size: p.sizes[0], quantity: 1 })
-/** Suma una unidad por línea; respeta los límites de setQuantity. */
+export const quantityOf = (bag: Line[], line: Line) =>
+  bag.find((l) => lineKey(l) === lineKey(line))?.quantity ?? 0
+/** Suma las unidades de cada línea hasta MAX por variante. Sin cambios devuelve el mismo arreglo. */
 export const addLines = (bag: Line[], lines: Line[]) =>
   lines.reduce((all, line) => {
-    const found = all.find((l) => lineKey(l) === lineKey(line))
-    return setQuantity(all, line, (found?.quantity ?? 0) + 1)
+    const had = quantityOf(all, line)
+    return had < MAX ? setQuantity(all, line, Math.min(MAX, had + line.quantity)) : all
   }, bag)
+export const removeLines = (bag: Line[], lines: Line[]) =>
+  lines.reduce(
+    (all, line) => setQuantity(all, line, Math.max(0, quantityOf(all, line) - line.quantity)),
+    bag,
+  )
+/** Lo que entró de verdad al carro, para poder deshacerlo aunque se haya topado el límite. */
+export const addedTo = (before: Line[], after: Line[], lines: Line[]) =>
+  lines
+    .map((line) => ({ ...line, quantity: quantityOf(after, line) - quantityOf(before, line) }))
+    .filter((line) => line.quantity > 0)
+/** Hasta dos productos para llegar al envío gratis: primero los más baratos que alcanzan por sí solos. */
+export function suggest(bag: Line[]) {
+  const missing = FREE_FROM - subtotal(bag)
+  if (!bag.length || missing <= 0) return []
+  const out = products.filter((p) => !bag.some((l) => l.id === p.id))
+  const enough = out.filter((p) => p.price >= missing).sort((a, b) => a.price - b.price)
+  const low = out.filter((p) => p.price < missing).sort((a, b) => b.price - a.price)
+  return [...enough, ...low].slice(0, 2).map((product) => ({ product, free: product.price >= missing }))
+}
 export const canAdd = (bag: Line[], line: Line) => addLines(bag, [line]) !== bag
 export const regions = [
   "Arica y Parinacota",
