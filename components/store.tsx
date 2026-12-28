@@ -3,13 +3,15 @@ import { useEffect, useRef, useState } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import {
   addLines,
+  addedTo,
   byId,
   checkAccount,
+  defaultLine,
   empty,
   products,
   readSession,
+  removeLines,
   setQuantity,
-  units,
   type Account,
   type AccountErrors,
   type Line,
@@ -26,9 +28,10 @@ import {
   Shipping,
   type Tab,
 } from "./catalog"
-import { Bag, Checkout, PaymentResult, Register, RegisterForm } from "./commerce"
+import { Dock, fly } from "./cart"
+import { Bag, Checkout, PaymentResult, Register, RegisterForm, Steps } from "./commerce"
 const titles = {
-  bag: "Tu carrito",
+  bag: "Tu carro",
   register: "Crea tu cuenta",
   welcome: "Tu cuenta está lista",
   checkout: "Revisa tu compra",
@@ -36,11 +39,16 @@ const titles = {
   payment: "Estado del pago",
 }
 type Panel = keyof typeof titles
+const stepOf: Partial<Record<Panel, string>> = { bag: "Carro", register: "Registro", checkout: "Pago" }
 const blank: Account = { nombre: "", correo: "", region: "", clave: "" }
 export function Store() {
   // `panel` se conserva al cerrar para que el contenido no cambie durante la salida.
   const [panel, setPanel] = useState<Panel>("bag")
   const [isOpen, setOpen] = useState(false)
+  // La compra va en un panel lateral por pasos; la cuenta y el estado del pago, en una ventana centrada.
+  const [buying, setBuying] = useState(false)
+  const [added, setAdded] = useState<Line[]>([])
+  const [notice, setNotice] = useState(false)
   const [session, setSession] = useState(empty)
   const [ready, setReady] = useState(false)
   const [tab, setTab] = useState<Tab>("Todo")
@@ -51,19 +59,25 @@ export function Store() {
   const [busy, setBusy] = useState(false)
   const [user, setUser] = useState("")
   const closeButton = useRef<HTMLButtonElement>(null)
+  const cart = useRef<HTMLButtonElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   // Lo que sigue al registro depende de lo que esté abierto cuando termina, no cuando empieza.
   const after = useRef<Panel | null>(null)
   const { bag, likes } = session
   const open = (next: Panel) => {
     setPanel(next)
     setOpen(true)
+    setNotice(false)
   }
   useEffect(() => {
     setSession(readSession())
     setReady(true)
     if (new URLSearchParams(location.search).has("retorno")) open("payment")
-    return () => clearTimeout(timer.current)
+    return () => {
+      clearTimeout(timer.current)
+      clearTimeout(noticeTimer.current)
+    }
   }, [])
   useEffect(() => {
     if (ready)
@@ -83,10 +97,17 @@ export function Store() {
   }
   const openAccount = () => {
     after.current = "welcome"
+    setBuying(false)
     open(user ? "welcome" : "register")
+  }
+  const openBag = () => {
+    after.current = null
+    setBuying(true)
+    open("bag")
   }
   const proceed = () => {
     after.current = "checkout"
+    setBuying(true)
     open(user ? "checkout" : "register")
   }
   const change = (key: keyof Account, value: string) => {
@@ -114,15 +135,33 @@ export function Store() {
     }))
   const update = (line: Line, n: number) =>
     setSession((s) => ({ ...s, bag: setQuantity(s.bag, line, n) }))
-  const add = (lines: Line[]) => setSession((s) => ({ ...s, bag: addLines(s.bag, lines) }))
-  const addAndOpen = (lines: Line[]) => {
-    add(lines)
-    open("bag")
+  const put = (lines: Line[]) => setSession((s) => ({ ...s, bag: addLines(s.bag, lines) }))
+  const add = (lines: Line[], from: Element) => {
+    put(lines)
+    setAdded(addedTo(bag, addLines(bag, lines), lines))
+    setNotice(true)
+    fly(from, cart.current)
+    clearTimeout(noticeTimer.current)
+    noticeTimer.current = setTimeout(() => setNotice(false), 5000)
+  }
+  const undo = () => {
+    setSession((s) => ({ ...s, bag: removeLines(s.bag, added) }))
+    setNotice(false)
+    cart.current?.focus({ preventScroll: true })
   }
   const account = user ? "Hola, " + user : "Registrarse"
   const formProps = { form, errors, busy, change, submit }
   const content = {
-    bag: () => <Bag bag={bag} update={update} proceed={proceed} registered={!!user} />,
+    bag: () => (
+      <Bag
+        bag={bag}
+        update={update}
+        add={(product) => put([defaultLine(product)])}
+        close={close}
+        proceed={proceed}
+        registered={!!user}
+      />
+    ),
     register: () => <RegisterForm {...formProps} />,
     welcome: () => (
       <div className="pcol">
@@ -158,12 +197,7 @@ export function Store() {
       <a className="skip" href="#productos">
         Saltar al catálogo
       </a>
-      <Header
-        quantity={units(bag)}
-        account={account}
-        openAccount={openAccount}
-        openBag={() => open("bag")}
-      />
+      <Header account={account} openAccount={openAccount} />
       <main>
         <Hero account={account} openAccount={openAccount} />
         <Categories
@@ -180,21 +214,37 @@ export function Store() {
           likes={likes}
           save={save}
           bag={bag}
-          add={(line) => add([line])}
+          add={add}
+          update={update}
           view={select}
         />
         <Detail
           product={byId(selected)!}
           view={select}
           bag={bag}
-          add={(line) => addAndOpen([line])}
+          region={form.region}
+          add={add}
+          buyNow={(line) => {
+            put([line])
+            proceed()
+          }}
+          openBag={openBag}
         />
-        <Sets addAll={addAndOpen} />
+        <Sets bag={bag} add={add} />
         <Shipping region={form.region} choose={(r) => change("region", r)} />
         <Register user={user} {...formProps} />
         <Faq />
       </main>
       <Footer />
+      <Dock
+        bag={bag}
+        added={added}
+        notice={notice}
+        hidden={isOpen}
+        undo={undo}
+        openBag={openBag}
+        cart={cart}
+      />
       <Dialog.Root
         open={isOpen}
         onOpenChange={(active) => {
@@ -203,7 +253,7 @@ export function Store() {
       >
         <Dialog.Portal>
           <Dialog.Backdrop className="scrim" />
-          <Dialog.Viewport className="dlg">
+          <Dialog.Viewport className={buying ? "dlg side" : "dlg"}>
             <Dialog.Popup className="panel" initialFocus={closeButton}>
               <div className="ptop">
                 <Dialog.Title className="ptit">{titles[panel]}</Dialog.Title>
@@ -222,7 +272,13 @@ export function Store() {
                   </svg>
                 </Dialog.Close>
               </div>
+              {buying && stepOf[panel] && <Steps now={stepOf[panel]} registered={!!user} />}
               {content[panel]()}
+              {buying && (panel === "register" || panel === "checkout") && (
+                <button type="button" className="lnk" onClick={openBag}>
+                  Volver al carro
+                </button>
+              )}
             </Dialog.Popup>
           </Dialog.Viewport>
         </Dialog.Portal>

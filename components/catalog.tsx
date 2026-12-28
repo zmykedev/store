@@ -1,9 +1,11 @@
-import { Suspense, lazy, useState } from "react"
+import { Suspense, lazy, useEffect, useRef, useState } from "react"
 import { Box, Image as Photo } from "lucide-react"
 import { Logo } from "./brand"
+import { CartIcon, Stepper } from "./cart"
 import { features } from "@/lib/features"
 import {
   FREE_FROM,
+  MAX,
   SHIPPING,
   byId,
   canAdd,
@@ -11,11 +13,14 @@ import {
   defaultLine,
   imageOf,
   money,
+  plural,
   products,
+  quantityOf,
   regions,
   selectProducts,
   sets,
   sorts,
+  units,
   type Category,
   type Line,
   type Product,
@@ -25,19 +30,11 @@ const Viewer = lazy(() => import("./three/viewer"))
 export type Tab = Category | "Favoritos"
 const tabs: Tab[] = [...categories, "Favoritos"]
 const altOf = (p: Product) => p.name + ", " + p.color.toLowerCase()
-const plural = (n: number) => n + (n === 1 ? " producto" : " productos")
+/** Agrega al carro; `from` es el botón, para animar la foto desde ahí. */
+export type Add = (lines: Line[], from: Element) => void
+type Update = (line: Line, quantity: number) => void
 
-export function Header({
-  quantity,
-  account,
-  openAccount,
-  openBag,
-}: {
-  quantity: number
-  account: string
-  openAccount: () => void
-  openBag: () => void
-}) {
+export function Header({ account, openAccount }: { account: string; openAccount: () => void }) {
   return (
     <header className="w head">
       <Logo href="#inicio" />
@@ -49,14 +46,6 @@ export function Header({
       <div className="acts">
         <button type="button" className="press ghost" onClick={openAccount}>
           {account}
-        </button>
-        <button
-          type="button"
-          className="press dark"
-          aria-label={"Abrir carrito, " + plural(quantity)}
-          onClick={openBag}
-        >
-          Carrito {quantity}
         </button>
       </div>
     </header>
@@ -111,6 +100,66 @@ export function Categories({ pick }: { pick: (category: Category) => void }) {
     </section>
   )
 }
+/** Botón de agregar que pasa a control de cantidad cuando el producto ya está en el carro. */
+function CardAction({
+  product: p,
+  bag,
+  add,
+  update,
+}: {
+  product: Product
+  bag: Line[]
+  add: Add
+  update: Update
+}) {
+  const mine = bag.filter((l) => l.id === p.id)
+  const count = units(mine)
+  const last = mine.at(-1)
+  const box = useRef<HTMLDivElement>(null)
+  const swapped = useRef(false)
+  // Al cambiar un control por otro, el foco del teclado sigue en la tarjeta.
+  useEffect(() => {
+    if (swapped.current)
+      box.current?.querySelector<HTMLElement>(".more, .buy")?.focus({ preventScroll: true })
+    swapped.current = false
+  }, [count > 0])
+  return (
+    <div className="act" ref={box}>
+      {last ? (
+        <Stepper
+          label={p.name}
+          value={count}
+          suffix="en tu carro"
+          less={{
+            label: (count === 1 ? "Quitar del carro: " : "Restar uno: ") + p.name,
+            act: () => {
+              swapped.current = count === 1
+              update(last, last.quantity - 1)
+            },
+          }}
+          more={{
+            label: "Sumar uno: " + p.name,
+            disabled: last.quantity === MAX,
+            act: () => update(last, last.quantity + 1),
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          className="buy press"
+          aria-label={"Agregar al carro: " + p.name}
+          onClick={(e) => {
+            swapped.current = true
+            add([defaultLine(p)], e.currentTarget)
+          }}
+        >
+          <CartIcon size={22} />
+          Agregar al carro
+        </button>
+      )}
+    </div>
+  )
+}
 export function Products({
   tab,
   pick,
@@ -120,6 +169,7 @@ export function Products({
   save,
   bag,
   add,
+  update,
   view,
 }: {
   tab: Tab
@@ -129,7 +179,8 @@ export function Products({
   likes: string[]
   save: (id: string) => void
   bag: Line[]
-  add: (line: Line) => void
+  add: Add
+  update: Update
   view: (id: string) => void
 }) {
   const [sort, setSort] = useState<Sort>("Destacados")
@@ -172,11 +223,15 @@ export function Products({
       <div className="products">
         {items.map((p) => {
           const liked = likes.includes(p.id)
-          const line = defaultLine(p)
           return (
             <article className="card" key={p.id}>
               <div className="tile">
-                <a className="pic" href="#producto" aria-label={"Ver " + p.name} onClick={() => view(p.id)}>
+                <a
+                  className="pic"
+                  href="#producto"
+                  aria-label={"Ver " + p.name}
+                  onClick={() => view(p.id)}
+                >
                   <img src={imageOf(p)} alt={altOf(p)} loading="lazy" />
                 </a>
                 <button
@@ -186,27 +241,23 @@ export function Products({
                   aria-label={"Favorito: " + p.name}
                   onClick={() => save(p.id)}
                 >
-                  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" strokeLinejoin="round">
+                  <svg
+                    aria-hidden="true"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    strokeLinejoin="round"
+                  >
                     <path d="M12 20.500S3.500 15.600 3.500 9.300A4.700 4.700 0 0 1 12 6.600a4.700 4.700 0 0 1 8.500 2.700c0 6.300-8.500 11.200-8.500 11.200z" />
                   </svg>
                 </button>
               </div>
               <div className="info">
-                <div>
-                  <h3>{p.name}</h3>
-                  <span>{p.color}</span>
-                  <b>{money(p.price)}</b>
-                </div>
-                <button
-                  type="button"
-                  className="buy press"
-                  aria-label={"Agregar al carrito: " + p.name}
-                  disabled={!canAdd(bag, line)}
-                  onClick={() => add(line)}
-                >
-                  {bag.some((l) => l.id === p.id) ? "Otro más" : "Agregar"}
-                </button>
+                <h3>{p.name}</h3>
+                <span>{p.color}</span>
+                <b>{money(p.price)}</b>
               </div>
+              <CardAction product={p} bag={bag} add={add} update={update} />
             </article>
           )
         })}
@@ -234,37 +285,106 @@ export function Products({
     </section>
   )
 }
-/** Ficha del producto elegido. Se monta con key={product.id} para reiniciar variante, zoom y 3D. */
-function Sheet({ product: p, bag, add }: { product: Product; bag: Line[]; add: (line: Line) => void }) {
+type Buy = {
+  bag: Line[]
+  region: string
+  add: Add
+  buyNow: (line: Line) => void
+  openBag: () => void
+}
+/** Ficha del producto elegido. Se monta con key={product.id} para reiniciar variante, cantidad, zoom y 3D. */
+function Sheet({ product: p, bag, region, add, buyNow, openBag }: Buy & { product: Product }) {
   const [size, setSize] = useState(p.sizes[0])
-  const line = { id: p.id, size, quantity: 1 }
-  const full = !canAdd(bag, line)
+  const [wanted, want] = useState(1)
+  const room = MAX - quantityOf(bag, { id: p.id, size, quantity: 1 })
+  const full = room === 0
+  const quantity = Math.max(1, Math.min(wanted, room))
+  const line = { id: p.id, size, quantity }
+  const had = units(bag.filter((l) => l.id === p.id))
   return (
     <div className="dt">
       <h2>{p.name}</h2>
-      <p>{p.description}</p>
-      <div className="vars" role="group" aria-label="Variante">
-        {p.sizes.map((s) => (
-          <button
-            type="button"
-            className="var press"
-            key={s}
-            aria-pressed={s === size}
-            onClick={() => setSize(s)}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
       <strong className="big">{money(p.price)}</strong>
+      <p>{p.description}</p>
+      <div className="opt">
+        <span>
+          Elegiste: <b>{size}</b>
+        </span>
+        <div className="vars" role="group" aria-label="Variante">
+          {p.sizes.map((s) => (
+            <button
+              type="button"
+              className="var press"
+              key={s}
+              aria-pressed={s === size}
+              onClick={() => setSize(s)}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="many">
+        <span>Cantidad</span>
+        <Stepper
+          label="Cantidad"
+          value={quantity}
+          less={{ label: "Restar uno", disabled: quantity === 1, act: () => want(quantity - 1) }}
+          more={{ label: "Sumar uno", disabled: quantity >= room, act: () => want(quantity + 1) }}
+        />
+        {quantity > 1 && (
+          <b>
+            {quantity} por {money(p.price * quantity)}
+          </b>
+        )}
+      </div>
       {full && (
         <p role="alert" className="err">
-          Alcanzaste el límite para este carrito.
+          Alcanzaste el límite para este carro.
         </p>
       )}
-      <button type="button" className="go press" disabled={full} onClick={() => add(line)}>
-        Agregar al carrito
-      </button>
+      <div className="two">
+        <button
+          type="button"
+          className="go press"
+          disabled={full}
+          onClick={() => {
+            buyNow(line)
+            want(1)
+          }}
+        >
+          Comprar ahora
+        </button>
+        <button
+          type="button"
+          className="line2 press"
+          disabled={full}
+          onClick={(e) => {
+            add([line], e.currentTarget)
+            want(1)
+          }}
+        >
+          <CartIcon />
+          Agregar al carro
+        </button>
+      </div>
+      {had > 0 && (
+        <button type="button" className="lnk" onClick={openBag}>
+          Ya tienes {had} en tu carro. Ver carro
+        </button>
+      )}
+      <div className="facts">
+        <p>
+          <b>
+            Envío a {region || "todo Chile"}: {money(SHIPPING)}
+          </b>
+          Gratis en compras desde {money(FREE_FROM)}.
+        </p>
+        <p>
+          <b>Cambios y devoluciones</b>
+          La política se publicará antes de abrir las ventas.
+        </p>
+      </div>
     </div>
   )
 }
@@ -303,13 +423,10 @@ function Shot({ product: p }: { product: Product }) {
 export function Detail({
   product,
   view,
-  bag,
-  add,
-}: {
+  ...buy
+}: Buy & {
   product: Product
   view: (id: string) => void
-  bag: Line[]
-  add: (line: Line) => void
 }) {
   return (
     <section id="producto" className="w sec det" aria-label="Producto elegido">
@@ -330,13 +447,26 @@ export function Detail({
           ))}
         </div>
       </div>
-      <Sheet key={product.id} product={product} bag={bag} add={add} />
+      <Sheet key={product.id} product={product} {...buy} />
     </section>
   )
 }
 const priceOf = (items: Product[]) => money(items.reduce((sum, p) => sum + p.price, 0))
-export function Sets({ addAll }: { addAll: (lines: Line[]) => void }) {
+export function Sets({ bag, add }: { bag: Line[]; add: Add }) {
   const [home, desk] = [sets.hogar, sets.escritorio].map((ids) => ids.map((id) => byId(id)!))
+  const button = (items: Product[]) => {
+    const lines = items.map(defaultLine)
+    return (
+      <button
+        type="button"
+        className="go press"
+        disabled={!lines.some((line) => canAdd(bag, line))}
+        onClick={(e) => add(lines, e.currentTarget)}
+      >
+        Agregar los 3 al carro
+      </button>
+    )
+  }
   return (
     <>
       <section className="w sec hogar">
@@ -348,16 +478,15 @@ export function Sets({ addAll }: { addAll: (lines: Line[]) => void }) {
         <div className="under">
           <h2>Tu hogar, a tu manera.</h2>
           <div>
-            <p>Vaso térmico, lámpara LED y cesta organizadora.</p>
-            <button type="button" className="go press" onClick={() => addAll(home.map(defaultLine))}>
-              Agregar los 3 por {priceOf(home)}
-            </button>
+            <p>Vaso térmico, lámpara LED y cesta organizadora por {priceOf(home)}.</p>
+            {button(home)}
           </div>
         </div>
       </section>
       <section className="w sec esc">
         <div>
           <h2>Un escritorio más ordenado.</h2>
+          <p className="setp">Los tres productos por {priceOf(desk)}.</p>
           <ul>
             {desk.map((p) => (
               <li key={p.id}>
@@ -367,9 +496,7 @@ export function Sets({ addAll }: { addAll: (lines: Line[]) => void }) {
               </li>
             ))}
           </ul>
-          <button type="button" className="go press" onClick={() => addAll(desk.map(defaultLine))}>
-            Agregar los 3 por {priceOf(desk)}
-          </button>
+          {button(desk)}
         </div>
         <img
           className="ph"
