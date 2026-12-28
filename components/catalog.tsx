@@ -6,9 +6,7 @@ import { features } from "@/lib/features"
 import {
   ALL,
   FAVORITES,
-  FREE_FROM,
   MAX,
-  SHIPPING,
   byId,
   canAdd,
   categories,
@@ -29,13 +27,15 @@ import {
   type Product,
   type Sort,
 } from "@/lib/store"
+import { POLICIES, RETURN_DAYS, deliveryTime, shippingFor } from "@/lib/terms"
+import { ShippingFact, useTerms } from "./terms"
 const Viewer = lazy(() => import("./three/viewer"))
 const samePrice = (p: Product) => p.variants.every((v) => v.price === p.price)
 /** Agrega al carro; `from` es el botón, para animar la foto desde ahí. */
 export type Add = (lines: Line[], from: Element) => void
 type Update = (line: Line, quantity: number) => void
 
-export function Header({ account, openAccount }: { account: string; openAccount: () => void }) {
+export function Header() {
   return (
     <header className="w head">
       <Logo href="#inicio" />
@@ -44,25 +44,10 @@ export function Header({ account, openAccount }: { account: string; openAccount:
         <a href="#envio">Envío</a>
         <a href="#preguntas">Preguntas</a>
       </nav>
-      <div className="acts">
-        <button type="button" className="press ghost" onClick={openAccount}>
-          {account}
-        </button>
-      </div>
     </header>
   )
 }
-export function Hero({
-  account,
-  openAccount,
-  loading,
-  view,
-}: {
-  account: string
-  openAccount: () => void
-  loading: boolean
-  view: (id: string) => void
-}) {
+export function Hero({ loading, view }: { loading: boolean; view: (id: string) => void }) {
   const featured = products[0]
   return (
     <section id="inicio" className="w hero">
@@ -76,9 +61,6 @@ export function Hero({
         <a className="go press" href="#productos">
           Ver productos
         </a>
-        <button type="button" className="press line2" onClick={openAccount}>
-          {account}
-        </button>
       </div>
       {loading && <div className="heroimg" />}
       {!loading && featured && (
@@ -426,6 +408,7 @@ function Sheet({ product: p, bag, region, add, buyNow, openBag }: Buy & { produc
         </button>
       )}
       <div className="facts">
+        <ShippingFact region={region} />
         {p.details && (
           <p className="desc">
             <b>Medidas y detalles</b>
@@ -433,14 +416,8 @@ function Sheet({ product: p, bag, region, add, buyNow, openBag }: Buy & { produc
           </p>
         )}
         <p>
-          <b>
-            Envío a {region || "todo Chile"}: {money(SHIPPING)}
-          </b>
-          Gratis en compras desde {money(FREE_FROM)}.
-        </p>
-        <p>
           <b>Cambios y devoluciones</b>
-          La política se publicará antes de abrir las ventas.
+          Tienes {RETURN_DAYS} días desde que lo recibes. <a href={POLICIES}>Ver políticas</a>
         </p>
       </div>
     </div>
@@ -522,10 +499,28 @@ export function RegionOptions() {
   )
 }
 export function Shipping({ region, choose }: { region: string; choose: (region: string) => void }) {
+  const shipping = useTerms()?.shipping
+  if (!shipping)
+    return (
+      <section id="envio" className="w sec env">
+        <h2>Envíos a todo Chile.</h2>
+        <p>Publicaremos el costo y el plazo antes de abrir las ventas.</p>
+      </section>
+    )
+  const varies = Object.values(shipping.regions).some((price) => price !== shipping.price)
+  // Sin subtotal: el costo antes de aplicar el envío gratis.
+  const cost = shippingFor(-1, region, { shipping })!
   return (
     <section id="envio" className="w sec env">
-      <h2>El envío cuesta {money(SHIPPING)} a todo Chile.</h2>
-      <p>Es gratis en compras desde {money(FREE_FROM)}.</p>
+      <h2>
+        {varies && !region
+          ? "Elige tu región para ver el envío."
+          : `El envío cuesta ${money(cost)} a ${region || "todo Chile"}.`}
+      </h2>
+      <p>
+        {shipping.freeFrom !== null && `Es gratis en compras desde ${money(shipping.freeFrom)}. `}
+        Llega en un plazo de {deliveryTime(shipping)}.
+      </p>
       <label className="fld">
         <span>¿A qué región enviamos?</span>
         <select value={region} onChange={(e) => choose(e.target.value)}>
@@ -533,7 +528,7 @@ export function Shipping({ region, choose }: { region: string; choose: (region: 
         </select>
       </label>
       <p className="note" role="status">
-        {region ? "Región elegida: " + region + "." : "Vale para Santiago y para todas las regiones."}
+        {region ? "Región elegida: " + region + "." : "Vale para todas las comunas de la región."}
       </p>
     </section>
   )
@@ -545,23 +540,19 @@ export function Faq() {
       <div>
         <details open>
           <summary>¿Puedo cambiar un producto?</summary>
-          <p>La política de cambios y devoluciones se publicará antes de abrir las ventas.</p>
+          <p>
+            Tienes {RETURN_DAYS} días desde que lo recibes para devolverlo.{" "}
+            <a href={POLICIES + "#devoluciones"}>Ver cómo se hace</a>
+          </p>
         </details>
         <details>
-          <summary>¿Ya hacen envíos?</summary>
-          <p>Todavía no se realizan despachos.</p>
+          <summary>¿Cómo compro?</summary>
+          <p>
+            Agrega productos al carro, escribe tus datos de entrega y envía el pedido por WhatsApp. Pagas
+            por transferencia cuando la tienda lo confirma. No necesitas una cuenta.
+          </p>
         </details>
       </div>
     </section>
-  )
-}
-export function Footer() {
-  return (
-    <footer className="w foot">
-      <span>Premium Store Max © 2026, Santiago, Chile</span>
-      <a href="#registro">Registrarse</a>
-      <a href="#envio">Envío</a>
-      <a href="/avance/">Plan del MVP</a>
-    </footer>
   )
 }

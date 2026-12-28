@@ -1,6 +1,6 @@
 "use client"
 import { useRef, useState } from "react"
-import { FREE_FROM, SHIPPING, byId, canAdd, imageOf, limitOf, money, priceOf } from "@/lib/store"
+import { byId, canAdd, imageOf, limitOf, money, priceOf } from "@/lib/store"
 import {
   FOOT,
   PACK_ID,
@@ -20,6 +20,8 @@ import {
 import { Logo } from "./brand"
 import { CartIcon } from "./cart"
 import { Purchase, useShop } from "./shop"
+import { DeliveryFact, Footer, ShippingFact, useTerms } from "./terms"
+import { POLICIES, RETURN_DAYS, deliveryTime } from "@/lib/terms"
 import { useCatalog } from "./use-catalog"
 
 const amountOf = (size: string, initial: number) =>
@@ -195,6 +197,7 @@ function Benefits() {
   )
 }
 function Questions({ price, single }: { price: string; single: string }) {
+  const shipping = useTerms()?.shipping
   return (
     <section id="preguntas" className="w sec faq">
       <h2>Preguntas frecuentes</h2>
@@ -211,7 +214,11 @@ function Questions({ price, single }: { price: string; single: string }) {
         </details>
         <details open>
           <summary>¿Cuánto demora?</summary>
-          <p>Entre 10 y 20 días hábiles. Es un producto importado y te enviamos el seguimiento.</p>
+          <p>
+            {shipping
+              ? `Llega en un plazo de ${deliveryTime(shipping)}. Es un producto importado.`
+              : "Publicaremos el plazo antes de abrir las ventas. Es un producto importado."}
+          </p>
         </details>
         <details>
           <summary>¿Qué incluye el pack?</summary>
@@ -224,8 +231,8 @@ function Questions({ price, single }: { price: string; single: string }) {
         <details>
           <summary>¿Y si no me quedan bien?</summary>
           <p>
-            Tienes 10 días desde que las recibes para devolverlas sin uso. Escríbenos y te explicamos
-            cómo.
+            Tienes {RETURN_DAYS} días desde que las recibes para devolverlas sin daños. Puedes
+            probártelas. <a href={POLICIES + "#devoluciones"}>Ver cómo se hace</a>
           </p>
         </details>
       </div>
@@ -431,17 +438,11 @@ export function PackLanding() {
               </button>
             </div>
             <div className="facts">
+              <ShippingFact region={shop.customer.region} />
+              <DeliveryFact />
               <p>
-                <b>Envío a todo Chile: {money(SHIPPING)}</b>
-                Gratis en compras desde {money(FREE_FROM)}.
-              </p>
-              <p>
-                <b>Llega entre 10 y 20 días hábiles</b>
-                Es un producto importado y te enviamos el seguimiento.
-              </p>
-              <p>
-                <b>10 días para devolverlas</b>
-                Desde que las recibes y sin uso.
+                <b>{RETURN_DAYS} días para devolverlas</b>
+                Desde que las recibes y sin daños. <a href={POLICIES}>Ver políticas</a>
               </p>
             </div>
           </div>
@@ -461,11 +462,9 @@ export function PackLanding() {
           </div>
         </section>
       </main>
-      <footer className="w foot">
-        <span>Premium Store Max © 2026, Santiago, Chile</span>
+      <Footer>
         <a href="/">Ir a la tienda</a>
-        <a href="/#envio">Envío</a>
-      </footer>
+      </Footer>
       <Purchase shop={shop} catalog="/#productos" />
     </div>
   )

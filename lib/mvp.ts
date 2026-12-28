@@ -113,7 +113,7 @@ export const plan: Story[] = [
       "Avisa qué dato falta o está mal",
     ],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-10",
@@ -122,7 +122,7 @@ export const plan: Story[] = [
     story: "Como cliente, quiero enviar mi pedido por WhatsApp, para confirmarlo directamente con la tienda.",
     criteria: ["El mensaje incluye productos, variantes, cantidades, total y datos de entrega"],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-11",
@@ -135,7 +135,7 @@ export const plan: Story[] = [
       "El cliente recibe una confirmación escrita con el detalle del pedido",
     ],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-12",
@@ -144,7 +144,7 @@ export const plan: Story[] = [
     story: "Como dueño, quiero ver los pedidos y cambiar su estado, para saber cuáles cobrar y despachar.",
     criteria: ["Nuevo, confirmado, pagado, despachado y cancelado", "Confirmar un pedido descuenta el stock"],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-13",
@@ -153,7 +153,7 @@ export const plan: Story[] = [
     story: "Como cliente, quiero un proceso de compra real, para no encontrar pasos de demostración.",
     criteria: ["Se compra como invitado", "No quedan textos de compra de ejemplo"],
     priority: "media",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-14",
@@ -162,7 +162,7 @@ export const plan: Story[] = [
     story: "Como cliente, quiero saber cuánto cuesta el envío a mi comuna, para decidir antes de pedir.",
     criteria: ["Zonas y costos reales definidos", "El total del pedido incluye el envío"],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-15",
@@ -171,7 +171,7 @@ export const plan: Story[] = [
     story: "Como cliente, quiero recibir los datos para transferir, para pagar mi pedido confirmado.",
     criteria: ["Los datos bancarios se envían por WhatsApp y no se publican en la tienda"],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-16",
@@ -186,7 +186,7 @@ export const plan: Story[] = [
       "Revisadas según la ley chilena",
     ],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-17",
@@ -225,7 +225,7 @@ export const plan: Story[] = [
       "Muestra el horario: lunes a viernes, de 10:00 a 19:00",
     ],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-20",

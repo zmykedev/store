@@ -12,8 +12,6 @@ const start = async (handle: unknown, options: object = {}) => {
   return "http://127.0.0.1:" + (server.address() as AddressInfo).port
 }
 afterEach(() => new Promise((done) => server.close(done)))
-const items = [{ id: "audio-pro", size: "Grafito", quantity: 1 }]
-
 it("ignora la identidad que envía el visitante y usa su propia cookie", async () => {
   const seen: (string | null)[] = []
   const base = await start((request: Request) => {
@@ -41,19 +39,27 @@ it("conserva las cookies que envía la API junto a la del comprador", async () =
   expect(cookies).toHaveLength(3)
   expect(cookies.slice(0, 2)).toEqual(["admin=1; HttpOnly", "otra=2"])
 })
-it("acepta la compra de ejemplo detrás del proxy HTTPS y rechaza otros orígenes", async () => {
-  const DB = { prepare: () => ({ bind: () => ({ all: async () => ({ results: demo }) }) }) }
-  const base = await start((request: Request, env: Bindings) => api(request, env), { env: { DB } })
+it("acepta el origen de la tienda detrás del proxy HTTPS y rechaza otros", async () => {
+  const base = await start((request: Request, env: Bindings) => api(request, env))
   const send = (origin: string) =>
-    fetch(base + "/api/checkout", {
+    fetch(base + "/api/orders", {
       method: "POST",
       headers: { origin, "x-forwarded-proto": "https", "Content-Type": "application/json" },
-      body: JSON.stringify({ items }),
+      body: "{}",
     })
   const result = await send(base.replace("http:", "https:"))
-  expect(await result.json()).toEqual({ preview: true, total: 38980 })
+  expect(result.status).toBe(400)
   expect(result.headers.get("set-cookie")).toContain("Secure")
   expect((await send("https://otra.example")).status).toBe(403)
+})
+it("limita los pedidos seguidos de un visitante", async () => {
+  const base = await start(() => new Response("ok"))
+  const send = () => fetch(base + "/api/orders", { method: "POST" })
+  for (let i = 0; i < 20; i++) expect((await send()).status).toBe(200)
+  const blocked = await send()
+  expect(blocked.status).toBe(429)
+  expect(blocked.headers.get("retry-after")).toBe("900")
+  expect((await fetch(base + "/api/tienda")).status).toBe(200)
 })
 it("informa el estado de la base de datos sin exponer el error", async () => {
   const query = vi

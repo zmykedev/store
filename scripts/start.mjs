@@ -9,7 +9,7 @@ if (!existsSync("dist/server/index.js")) {
   process.exit(1)
 }
 const { preview } = await import("./preview.mjs")
-const { DATABASE_URL, MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
+const { DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
 const pool = DATABASE_URL
   ? new pg.Pool({ connectionString: DATABASE_URL, connectionTimeoutMillis: 5000 })
   : null
@@ -38,8 +38,6 @@ if (pool) {
 
 const env = {
   DB: pool ? database(pool) : undefined,
-  MP_ACCESS_TOKEN,
-  MP_WEBHOOK_SECRET,
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
 }

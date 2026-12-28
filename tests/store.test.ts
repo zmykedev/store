@@ -9,8 +9,6 @@ import {
   money,
   subtotal,
   units,
-  total,
-  delivery,
   setQuantity,
   lineKey,
   MAX,
@@ -20,7 +18,6 @@ import {
   suggest,
   canAdd,
   defaultLine,
-  checkAccount,
   setCatalog,
   soldOut,
 } from "@/lib/store"
@@ -56,7 +53,8 @@ it("agrega varias unidades hasta el límite y deshace solo lo que entró", () =>
   expect(addLines(after, [tee])).toBe(after)
 })
 it("sugiere productos para llegar al envío gratis", () => {
-  const ids = (bag: Parameters<typeof suggest>[0]) => suggest(bag).map((s) => [s.product.id, s.free])
+  const ids = (bag: Parameters<typeof suggest>[0]) =>
+    suggest(bag, 80000).map((s) => [s.product.id, s.free])
   expect(ids([])).toEqual([])
   expect(ids([tee])).toEqual([
     ["teclado", false],
@@ -67,16 +65,6 @@ it("sugiere productos para llegar al envío gratis", () => {
     ["mouse", true],
   ])
   expect(ids([{ ...tee, quantity: 3 }])).toEqual([])
-})
-it("valida los cuatro datos del registro", () => {
-  const good = { nombre: "Ana", correo: "ana@correo.cl", region: "Maule", clave: "12345678" }
-  expect(checkAccount(good)).toEqual({})
-  expect(checkAccount({ nombre: " ", correo: "nombre@", region: "", clave: "123" })).toEqual({
-    nombre: "Escribe tu nombre.",
-    correo: "Escribe un correo completo, como nombre@correo.cl.",
-    region: "Elige tu región.",
-    clave: "Usa al menos 8 caracteres.",
-  })
 })
 it.each([
   null,
@@ -105,11 +93,8 @@ it("separa variantes y controla duplicados y cotas", () => {
   expect(one[0].quantity).toBe(1)
   expect(units(two)).toBe(2)
   expect(subtotal(two)).toBe(69980)
-  expect(total(two)).toBe(73970)
-  expect(money(total(two))).toBe("$73.970")
-  expect(delivery([])).toBe(0)
-  expect(delivery(setQuantity(two, tee, 2))).toBe(0)
-  expect(total(setQuantity(two, tee, 2))).toBe(104970)
+  expect(money(subtotal(two))).toBe("$69.980")
+  expect(subtotal(setQuantity(two, tee, 2))).toBe(104970)
   const full = Array.from({ length: 26 }, () => ({ ...tee }))
   expect(validBag(full)).toBe(false)
   expect(setQuantity(full.slice(0, 25), { ...tee, size: "Negro" }, 1)).toHaveLength(25)
@@ -133,7 +118,7 @@ it("respeta el stock de cada variante", () => {
   expect([soldOut(products[0]), soldOut(products[1])]).toEqual([false, true])
   expect(addLines([], [tee])).toEqual([])
   expect(addLines([], [{ ...black, quantity: 5 }])).toEqual([{ ...black, quantity: 3 }])
-  expect(suggest([black]).map((s) => s.product.id)).not.toContain("teclado")
+  expect(suggest([black], 80000).map((s) => s.product.id)).not.toContain("teclado")
   localStorage.setItem(
     "premium-max.v1",
     JSON.stringify({ bag: [tee, null, 1, { ...black, quantity: 8 }], likes: [] }),

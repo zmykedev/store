@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Eye, EyeOff } from "lucide-react"
 import { Logo } from "./brand"
+import { StoreSettings } from "./admin-settings"
+import { Orders } from "./orders"
 import { ProductsAdmin } from "./products"
 
 type Totals = { products: number; orders: number }
@@ -129,7 +131,9 @@ function Panel({ totals, left }: { totals: Totals; left: () => void }) {
         <span>Pedidos guardados</span>
         <span>{totals.orders}</span>
       </div>
+      <Orders />
       <ProductsAdmin expired={left} />
+      <StoreSettings />
       {failed && (
         <p className="err" role="alert">
           No pudimos cerrar la sesión. Vuelve a intentarlo.

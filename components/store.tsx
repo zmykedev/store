@@ -1,15 +1,15 @@
 "use client"
 import { useState } from "react"
 import { ALL, byId, products } from "@/lib/store"
-import { Categories, Detail, Faq, Footer, Header, Hero, Products, Shipping, Waiting } from "./catalog"
-import { Register } from "./commerce"
+import { Categories, Detail, Faq, Header, Hero, Products, Shipping, Waiting } from "./catalog"
 import { Purchase, useShop } from "./shop"
+import { Footer } from "./terms"
 import { useCatalog } from "./use-catalog"
 export function Store() {
   const { state, load } = useCatalog()
   const loaded = state === "ready"
   const shop = useShop(loaded)
-  const { account, add, bag, form, formProps, likes, openAccount, openBag, save, update, user } = shop
+  const { add, bag, change, customer, likes, openBag, save, update } = shop
   const [tab, setTab] = useState(ALL)
   const [query, setQuery] = useState("")
   const [selected, select] = useState("")
@@ -20,9 +20,9 @@ export function Store() {
       <a className="skip" href="#productos">
         Saltar al catálogo
       </a>
-      <Header account={account} openAccount={openAccount} />
+      <Header />
       <main>
-        <Hero account={account} openAccount={openAccount} loading={state === "loading"} view={select} />
+        <Hero loading={state === "loading"} view={select} />
         {loaded ? (
           <>
             <Categories
@@ -47,7 +47,7 @@ export function Store() {
               <Detail
                 product={shown}
                 bag={bag}
-                region={form.region}
+                region={customer.region}
                 add={add}
                 buyNow={(line) => {
                   shop.put([line])
@@ -60,11 +60,19 @@ export function Store() {
         ) : (
           <Waiting failed={state === "error"} retry={load} />
         )}
-        <Shipping region={form.region} choose={(r) => formProps.change("region", r)} />
-        <Register user={user} {...formProps} />
+        <Shipping
+          region={customer.region}
+          choose={(region) => {
+            change("region", region)
+            change("comuna", "")
+          }}
+        />
         <Faq />
       </main>
-      <Footer />
+      <Footer>
+        <a href="#envio">Envío</a>
+        <a href="/avance/">Plan del MVP</a>
+      </Footer>
       <Purchase shop={shop} />
     </div>
   )

@@ -1,5 +1,6 @@
 import { packSizes, singleSizes, PACK_ID, PACK_PRICE, SINGLE_PRICE } from "@/lib/pack"
 import type { CatalogItem, Product } from "@/lib/store"
+import { noTerms, type Terms } from "@/lib/terms"
 /** Catálogo de prueba, con la forma de GET /api/catalog. */
 export const demo: (CatalogItem & Pick<Product, "shape" | "hex">)[] = [
   {
@@ -119,3 +120,9 @@ export const demo: (CatalogItem & Pick<Product, "shape" | "hex">)[] = [
     ],
   },
 ]
+/** Condiciones de prueba, con la forma de GET /api/tienda. */
+export const demoTerms: Terms = {
+  ...noTerms,
+  whatsapp: "56911112222",
+  shipping: { price: 3990, freeFrom: 80000, regions: { Aysén: 9990 }, minDays: 10, maxDays: 20 },
+}

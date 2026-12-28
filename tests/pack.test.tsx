@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import Home from "@/app/page"
-import { show } from "./show"
+import { nextCatalog, show } from "./show"
 import { demo } from "./demo"
 import Pack, { metadata } from "@/app/pack-3-zapatillas-de-agua-unisex/page"
 import {
@@ -16,18 +16,7 @@ import {
   recommend,
   singleSize,
 } from "@/lib/pack"
-import {
-  MAX,
-  addLines,
-  byId,
-  delivery,
-  readSession,
-  setCatalog,
-  suggest,
-  total,
-  validBag,
-  validLine,
-} from "@/lib/store"
+import { MAX, addLines, byId, readSession, setCatalog, suggest, validBag, validLine } from "@/lib/store"
 
 const KEY = "premium-max.v1"
 const store = (bag: unknown) => localStorage.setItem(KEY, JSON.stringify({ bag, likes: [] }))
@@ -66,15 +55,9 @@ describe("Reglas del pack", () => {
     expect(bag).toEqual([line(small, 2), line(large)])
     expect(validBag(bag)).toBe(true)
   })
-  it("cobra el envío hasta llegar a $80.000", () => {
-    expect(delivery([line(small)])).toBe(3990)
-    expect(total([line(small)])).toBe(38980)
-    expect(total([line(small), line(large)])).toBe(73970)
-    expect(total([line(small, 2), line(large)])).toBe(104970)
-  })
   it("no sugiere sumarlo directo, porque hay que elegir tallas", () => {
     const bag = [{ id: "audio-pro", size: "Grafito", quantity: 1 }]
-    expect(suggest(bag).map((s) => s.product.id)).not.toContain(PACK_ID)
+    expect(suggest(bag, 80000).map((s) => s.product.id)).not.toContain(PACK_ID)
   })
 })
 describe("Landing del pack", () => {
@@ -107,7 +90,7 @@ describe("Landing del pack", () => {
     expect(readSession().bag).toEqual([line(small), line(large)])
     expect(dialog().getByText("3 pares, tallas 36-37, 36-37 y 38-39")).toBeVisible()
     expect(dialog().getByText("3 pares, tallas 40-41, 42-43 y 44-45")).toBeVisible()
-    expect(dialog().getByText("$73.970")).toBeVisible()
+    expect(await dialog().findByText("$73.970")).toBeVisible()
     fireEvent.click(dialog().getByRole("button", { name: /^Agregar uno: .*tallas 40-41/ }))
     expect(dialog().getByText("Tu envío es gratis.")).toBeVisible()
     fireEvent.click(dialog().getByRole("button", { name: /^Eliminar del carro: .*tallas 36-37/ }))
@@ -126,7 +109,7 @@ describe("Landing del pack", () => {
     click("Comprar ahora")
     expect(readSession().bag).toEqual([{ id: PACK_ID, size: singleSize("40-41"), quantity: 1 }])
     expect(dialog().getByText("1 par, talla 40-41")).toBeVisible()
-    expect(dialog().getByText("$18.980")).toBeVisible()
+    expect(await dialog().findByText("$18.980")).toBeVisible()
   })
   it("conserva las tallas al cambiar entre 1 par y el pack", async () => {
     await show(<Pack />)
@@ -175,7 +158,7 @@ describe("Landing del pack", () => {
       price: v.name.startsWith("1 par") ? 16990 : 39990,
       stock: v.name === singleSize("36-37") || v.name === packSize(small) ? 0 : null,
     }))
-    vi.mocked(fetch).mockImplementation(async () => Response.json([{ ...shoes, variants }]))
+    nextCatalog(Response.json([{ ...shoes, variants }]))
     await show(<Pack />)
     expect(btn(/^Pack de 3 pares/)).toHaveTextContent("$39.990Ahorras $10.980")
     pickAll(...small)
@@ -189,11 +172,11 @@ describe("Landing del pack", () => {
   })
   it("no se puede comprar si el producto está oculto o no hay conexión", async () => {
     setCatalog([])
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }))
+    nextCatalog(new Response(null, { status: 503 }))
     await show(<Pack />)
     expect(screen.getByRole("alert")).toHaveTextContent("No pudimos conectar")
     expect(btn("Comprar ahora")).toBeDisabled()
-    vi.mocked(fetch).mockResolvedValueOnce(Response.json([]))
+    nextCatalog(Response.json([]))
     click("Reintentar")
     expect(await screen.findByText(/no está disponible/)).toBeVisible()
     expect(btn("Agregar al carro")).toBeDisabled()

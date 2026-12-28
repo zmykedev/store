@@ -1,3 +1,4 @@
+export { regions } from "./comunas.ts"
 import { PACK_ID, PACK_IMAGE, PACK_PAGE, PAIR_IMAGE, singleSizes } from "./pack.ts"
 /** Pestañas fijas de la tienda: ninguna categoría puede llamarse igual. */
 export const ALL = "Todo"
@@ -101,11 +102,6 @@ export const plural = (n: number) => n + (n === 1 ? " producto" : " productos")
 export const units = (lines: Line[]) => lines.reduce((sum, line) => sum + line.quantity, 0)
 export const subtotal = (lines: Line[]) =>
   lines.reduce((sum, line) => sum + line.quantity * priceOf(line), 0)
-export const SHIPPING = 3990
-export const FREE_FROM = 80000
-export const delivery = (lines: Line[]) =>
-  subtotal(lines) >= FREE_FROM || lines.length === 0 ? 0 : SHIPPING
-export const total = (lines: Line[]) => subtotal(lines) + delivery(lines)
 export type Session = { bag: Line[]; likes: string[] }
 export const empty: Session = { bag: [], likes: [] }
 /** Deja lo que todavía se puede comprar: un producto pudo ocultarse, agotarse o quedar con menos stock. */
@@ -156,8 +152,8 @@ export const addedTo = (before: Line[], after: Line[], lines: Line[]) =>
     .map((line) => ({ ...line, quantity: quantityOf(after, line) - quantityOf(before, line) }))
     .filter((line) => line.quantity > 0)
 /** Hasta dos productos para llegar al envío gratis: primero los más baratos que alcanzan por sí solos. */
-export function suggest(bag: Line[]) {
-  const missing = FREE_FROM - subtotal(bag)
+export function suggest(bag: Line[], freeFrom: number) {
+  const missing = freeFrom - subtotal(bag)
   if (!bag.length || missing <= 0) return []
   const out = products.filter((p) => !p.page && !soldOut(p) && !bag.some((l) => l.id === p.id))
   const enough = out.filter((p) => p.price >= missing).sort((a, b) => a.price - b.price)
@@ -165,32 +161,3 @@ export function suggest(bag: Line[]) {
   return [...enough, ...low].slice(0, 2).map((product) => ({ product, free: product.price >= missing }))
 }
 export const canAdd = (bag: Line[], line: Line) => addLines(bag, [line]) !== bag
-export const regions = [
-  "Arica y Parinacota",
-  "Tarapacá",
-  "Antofagasta",
-  "Atacama",
-  "Coquimbo",
-  "Valparaíso",
-  "Metropolitana de Santiago",
-  "O’Higgins",
-  "Maule",
-  "Ñuble",
-  "Biobío",
-  "La Araucanía",
-  "Los Ríos",
-  "Los Lagos",
-  "Aysén",
-  "Magallanes",
-]
-export type Account = { nombre: string; correo: string; region: string; clave: string }
-export type AccountErrors = Partial<Record<keyof Account, string>>
-export function checkAccount(f: Account) {
-  const errors: AccountErrors = {}
-  if (!f.nombre.trim()) errors.nombre = "Escribe tu nombre."
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo.trim()))
-    errors.correo = "Escribe un correo completo, como nombre@correo.cl."
-  if (!f.region) errors.region = "Elige tu región."
-  if (f.clave.length < 8) errors.clave = "Usa al menos 8 caracteres."
-  return errors
-}

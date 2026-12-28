@@ -1,4 +1,6 @@
 import type { Bindings } from "./api"
+import { adminOrders } from "./orders.ts"
+import { readSettings, saveSetting } from "./settings.ts"
 import { catalogAdmin } from "./catalog.ts"
 const DAYS = 7
 // Respaldo para todos los visitantes juntos. Un número bajo permitiría a cualquiera dejar fuera al dueño;
@@ -55,6 +57,14 @@ async function handle(request: Request, env: Bindings, url: URL) {
     (url.protocol === "https:" ? "; Secure" : "")
   const token = /(?:^|;\s*)admin=([a-f0-9]{64})(?:;|$)/.exec(request.headers.get("cookie") ?? "")?.[1]
 
+  const signedIn = async () =>
+    !!token &&
+    !!(await env.DB.prepare(
+      "select 1 as ok from admin_sessions where token_hash = ? and expires_at > now()",
+    )
+      .bind(await hashOf(token, mail, password))
+      .first())
+
   if (path !== "/api/admin/login" && path !== "/api/admin/logout") {
     if (path === "/api/admin" && method !== "GET") return problem(405)
     if (!token) {
@@ -62,12 +72,20 @@ async function handle(request: Request, env: Bindings, url: URL) {
       await env.DB.prepare("select 1 from admin_sessions limit 1").bind().first()
       return problem(401)
     }
-    const session = await env.DB.prepare(
-      "select 1 as ok from admin_sessions where token_hash = ? and expires_at > now()",
-    )
-      .bind(await hashOf(token, mail, password))
-      .first()
-    if (!session) return problem(401)
+    if (!(await signedIn())) return problem(401)
+    if (path === "/api/admin/orders" || path.startsWith("/api/admin/orders/"))
+      return adminOrders(request, env, url)
+    if (path === "/api/admin/settings") {
+      if (method === "GET") return reply(await readSettings(env.DB))
+      if (method !== "POST") return problem(405)
+      if (request.headers.get("origin") !== url.origin) return problem(403)
+      if (!request.headers.get("content-type")?.startsWith("application/json")) return problem(415)
+      const body = await request.text()
+      if (body.length > 8000) return problem(413)
+      const change = JSON.parse(body) as { section?: unknown; value?: unknown } | null
+      const errors = await saveSetting(env.DB, change?.section, change?.value)
+      return errors ? reply({ errors }, 422) : reply(await readSettings(env.DB))
+    }
     if (path !== "/api/admin") return catalogAdmin(request, env, url)
     return reply(
       await env.DB.prepare(

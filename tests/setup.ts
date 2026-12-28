@@ -1,8 +1,9 @@
 import "@testing-library/jest-dom/vitest"
 import { afterEach, beforeEach, vi } from "vitest"
 import { cleanup } from "@testing-library/react"
+import { forgetTerms } from "@/components/terms"
 import { setCatalog } from "@/lib/store"
-import { demo } from "./demo"
+import { demo, demoTerms } from "./demo"
 if (typeof window !== "undefined") {
   class Resize {
     observe() {}
@@ -25,12 +26,14 @@ if (typeof window !== "undefined") {
     setCatalog(demo)
     vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
       if (url === "/api/catalog") return { ok: true, json: async () => demo } as Response
+      if (url === "/api/tienda") return { ok: true, json: async () => demoTerms } as Response
       throw new Error("Sin conexión en las pruebas: " + url)
     })
     window.history.replaceState(null, "", "/")
   })
   afterEach(() => {
     cleanup()
+    forgetTerms()
     vi.unstubAllGlobals()
   })
 }

@@ -13,7 +13,7 @@ npm run build
 El catálogo se abre en /, el plan del MVP en /avance/ y la administración en /admin/.
 React 19, Next.js App Router con Turbopack, TypeScript, Tailwind, shadcn/ui y Base UI. Vite empaqueta el Worker y los recursos generados por Next.
 
-La portada muestra los productos guardados en la base de datos, que se leen desde `/api/catalog` al abrir la página. El registro es una demostración: valida los datos en el navegador, no crea cuentas en un servidor y descarta la contraseña. Los modelos 3D son aproximaciones paramétricas originales; la vista 3D está oculta por ahora y se reactiva con `view3d` en `lib/features.ts`. La bolsa y los favoritos usan almacenamiento local.
+La portada muestra los productos guardados en la base de datos, que se leen desde `/api/catalog` al abrir la página. Los modelos 3D son aproximaciones paramétricas originales; la vista 3D está oculta por ahora y se reactiva con `view3d` en `lib/features.ts`. La bolsa y los favoritos usan almacenamiento local.
 
 ## Plan del MVP
 `/avance/` muestra las historias de usuario (HU) por sprint. El plan está en `lib/mvp.ts`: al empezar o terminar una HU se cambia su `status` en el mismo PR, y el panel publicado queda al día cuando llega a `main`.
@@ -25,8 +25,22 @@ Desde el panel se pueden agregar HU propias (códigos `N-`) y cambiar estados. E
 
 Una página nueva necesita también su ruta en `worker/index.ts`.
 
-## Pagos
-El checkout está en modo de demostración, sin cobro ni pedido real. El código heredado admite integración de sandbox con Mercado Pago mediante configuración exclusiva de servidor. No introducir datos financieros en esta vista previa. Antes de lanzamiento comercial se debe definir inventario real, despacho, permisos, políticas de compra, verificación de stock y migración segura del pago.
+## Pedidos
+Se compra como invitado: carro, datos de entrega y WhatsApp. `POST /api/orders` guarda el pedido con su número y devuelve el enlace de WhatsApp con el detalle escrito; el pago es por transferencia. Los precios salen siempre de la base. Si el total cambió respecto del que vio el cliente, el pedido no se guarda hasta que lo acepte.
+
+La tienda no recibe pedidos mientras falten el número de WhatsApp o las condiciones de envío, que se escriben en `/admin/`.
+
+En `/admin/` se ven los pedidos y se cambia su estado. Confirmar descuenta el stock; cancelar un pedido ya confirmado lo devuelve. Los estados y las reglas están en `lib/order.ts`; el servidor, en `worker/orders.ts`. Las comunas de `lib/comunas.ts` siguen el Código Único Territorial.
+
+La tabla `sandbox_orders` quedó del pago de prueba anterior y ya no se usa. Mercado Pago es la HU-20.
+
+## Condiciones de la tienda
+WhatsApp, datos del vendedor, envío, devoluciones y cuenta bancaria se escriben en `/admin/`, en «Datos de la tienda», y se guardan en la tabla `store_settings`. No van en el código, porque el repositorio es público.
+
+- `GET /api/tienda` publica todo menos la cuenta bancaria, que solo lee la administración.
+- Mientras falte un dato, la tienda y `/politicas/` dicen que se publicará, en vez de prometerlo.
+- `lib/terms.ts` calcula el envío (`shippingFor`) y guarda el horario, los 10 días de devolución y los 6 meses de garantía.
+- El texto de las políticas está en `components/policies.tsx`.
 
 ## Servidor en Render
 `npm run start` sirve la tienda compilada y la API en un mismo servicio web de Node.
@@ -40,7 +54,7 @@ El checkout está en modo de demostración, sin cobro ni pedido real. El código
 Al arrancar, `npm run start` aplica las migraciones pendientes de `migrations/`. Si fallan, la tienda sigue en línea y el motivo queda en el registro. `npm run migrate` las aplica por separado con la misma `DATABASE_URL`.
 
 ## Seguridad
-- `scripts/server.mjs` agrega los encabezados de seguridad a todas las respuestas y limita las peticiones a `/api/` por visitante: 120 por minuto y 10 intentos de ingreso cada 15 minutos. La cuenta vive en memoria y se reinicia con el servidor. `/api/health` queda fuera del límite.
+- `scripts/server.mjs` agrega los encabezados de seguridad a todas las respuestas y limita las peticiones a `/api/` por visitante: 120 por minuto, 10 intentos de ingreso cada 15 minutos y 20 pedidos cada 15 minutos. La cuenta vive en memoria y se reinicia con el servidor. `/api/health` queda fuera del límite.
 - En Render, el visitante se reconoce por `CF-Connecting-IP`; `X-Forwarded-For` se puede falsificar.
 - `worker/policy.ts` define la política de contenido (CSP) de cada página y autoriza sus scripts por huella. Un servicio externo, como un píxel de anuncios o un video, no carga hasta agregar su dominio ahí.
 - Los permisos se revisan en el servidor, en `worker/`, nunca solo en la página.
