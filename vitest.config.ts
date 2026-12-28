@@ -15,11 +15,13 @@ export default defineConfig({
             JSON.stringify(
               id.includes("avance/")
                 ? "board"
-                : id.includes("zapatillas")
-                  ? "pack"
-                  : id.includes("404")
-                    ? "unknown"
-                    : "store",
+                : id.includes("admin/")
+                  ? "admin"
+                  : id.includes("zapatillas")
+                    ? "pack"
+                    : id.includes("404")
+                      ? "unknown"
+                      : "store",
             )
           )
       },

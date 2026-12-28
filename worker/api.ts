@@ -1,6 +1,13 @@
 import type { D1Database } from "@cloudflare/workers-types"
+import { admin } from "./admin.ts"
 import { type Line, byId, priceOf, validBag, delivery, total, lineKey } from "../lib/store.ts"
-export type Bindings = { DB: D1Database; MP_ACCESS_TOKEN?: string; MP_WEBHOOK_SECRET?: string }
+export type Bindings = {
+  DB: D1Database
+  MP_ACCESS_TOKEN?: string
+  MP_WEBHOOK_SECRET?: string
+  ADMIN_EMAIL?: string
+  ADMIN_PASSWORD?: string
+}
 const reply = (value: unknown, status = 200) =>
   Response.json(value, { status, headers: { "Cache-Control": "no-store" } })
 const problem = (status: number) => reply({ error: status }, status)
@@ -50,7 +57,7 @@ async function checkout(env: Bindings, owner: string, body: unknown, origin: str
     !["sandbox.mercadopago.cl", "sandbox.mercadopago.com"].includes(redirect.hostname)
   )
     return problem(502)
-  await env.DB.prepare("INSERT INTO orders (ref,owner,items,total) VALUES (?,?,?,?)")
+  await env.DB.prepare("INSERT INTO sandbox_orders (ref,owner,items,total) VALUES (?,?,?,?)")
     .bind(ref, owner, JSON.stringify(items), total(items))
     .run()
   return reply({ url: redirect.href })
@@ -71,7 +78,7 @@ async function verifyPayment(env: Bindings, owner: string, id: string, ref: stri
   }
   const code = payment.external_reference
   if (!code || (!webhook && code !== ref)) return problem(400)
-  const order = await env.DB.prepare("SELECT owner,total FROM orders WHERE ref = ?")
+  const order = await env.DB.prepare("SELECT owner,total FROM sandbox_orders WHERE ref = ?")
     .bind(code)
     .first<{ owner: string; total: number }>()
   if (!order || (!webhook && owner !== order.owner)) return problem(404)
@@ -82,7 +89,7 @@ async function verifyPayment(env: Bindings, owner: string, id: string, ref: stri
   )
     return problem(409)
   await env.DB.prepare(
-    "UPDATE orders SET status=?, payment_id=? WHERE ref=? AND (payment_id IS NULL OR payment_id=? OR status!='approved')",
+    "UPDATE sandbox_orders SET status=?, payment_id=? WHERE ref=? AND (payment_id IS NULL OR payment_id=? OR status!='approved')",
   )
     .bind(payment.status, id, code, id)
     .run()
@@ -121,6 +128,7 @@ export async function api(request: Request, env: Bindings) {
     const path = url.pathname.replace(/\/$/, "")
     const method = request.method
     if (method === "POST" && path === "/api/webhook") return await webhook(request, env, url)
+    if (path === "/api/admin" || path.startsWith("/api/admin/")) return await admin(request, env, url)
     const owner = request.headers.get("oai-authenticated-user-id")
     if (!owner) return problem(401)
     if (method === "GET" && path === "/api/payment")

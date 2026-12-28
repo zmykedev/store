@@ -1,0 +1,70 @@
+import { expect, it, vi } from "vitest"
+import { fireEvent, render, screen } from "@testing-library/react"
+import AdminPage from "@/app/admin/page"
+/** Responde cada petición, en orden, con un código y datos opcionales; 0 simula una caída de la red. */
+function answers(...list: [number, unknown?][]) {
+  const mock = vi.fn(async (_url: string, _init?: RequestInit) => {
+    const [status, data = {}] = list.shift()!
+    if (!status) throw new TypeError("sin conexión")
+    return Response.json(data, { status })
+  })
+  vi.stubGlobal("fetch", mock)
+  return mock
+}
+const totals = { products: 3, orders: 0 }
+const fill = (mail: string, password: string) => {
+  fireEvent.change(screen.getByLabelText("Correo"), { target: { value: mail } })
+  fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: password } })
+  fireEvent.click(screen.getByRole("button", { name: "Entrar" }))
+}
+it("entra, muestra los totales y cierra la sesión", async () => {
+  const mock = answers([401], [200], [200, totals], [500], [0], [200])
+  render(<AdminPage />)
+  await screen.findByLabelText("Correo")
+  fill("yo@tienda.cl", "una-clave-larga")
+  expect(await screen.findByText("Productos guardados")).toBeVisible()
+  expect(screen.getByText("3")).toBeVisible()
+  expect(mock.mock.calls[1][0]).toBe("/api/admin/login")
+  expect(JSON.parse(String(mock.mock.calls[1][1]?.body))).toEqual({
+    email: "yo@tienda.cl",
+    password: "una-clave-larga",
+  })
+  const leave = screen.getByRole("button", { name: "Cerrar sesión" })
+  fireEvent.click(leave)
+  expect(await screen.findByText(/No pudimos cerrar la sesión/)).toBeVisible()
+  fireEvent.click(leave)
+  await vi.waitFor(() => expect(mock).toHaveBeenCalledTimes(5))
+  fireEvent.click(leave)
+  expect(await screen.findByLabelText("Correo")).toBeVisible()
+})
+it("explica por qué no se pudo entrar", async () => {
+  const mock = answers([401], [401], [429], [0])
+  render(<AdminPage />)
+  await screen.findByLabelText("Correo")
+  fill("", "")
+  expect(screen.getByRole("alert")).toHaveTextContent("Escribe tu correo")
+  expect(mock).toHaveBeenCalledTimes(1)
+  fill("yo@tienda.cl", "mala")
+  expect(await screen.findByText("El correo o la contraseña no coinciden.")).toBeVisible()
+  fill("yo@tienda.cl", "otra")
+  expect(await screen.findByText(/demasiados intentos/)).toBeVisible()
+  fill("yo@tienda.cl", "buena")
+  expect(await screen.findByText(/No pudimos iniciar la sesión/)).toBeVisible()
+})
+it.each([404, 503])("avisa si la administración no está conectada (%i)", async (status) => {
+  answers([status])
+  render(<AdminPage />)
+  expect(await screen.findByText(/todavía no está conectada/)).toBeVisible()
+  expect(screen.queryByLabelText("Correo")).toBeNull()
+})
+it("permite reintentar si falla la lectura", async () => {
+  answers([502], [0], [200, totals])
+  render(<AdminPage />)
+  const retry = () => fireEvent.click(screen.getByRole("button", { name: "Reintentar" }))
+  await screen.findByText(/No pudimos leer/)
+  retry()
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+  await screen.findByText(/No pudimos leer/)
+  retry()
+  expect(await screen.findByText("Pedidos guardados")).toBeVisible()
+})

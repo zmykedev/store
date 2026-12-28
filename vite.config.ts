@@ -15,7 +15,6 @@ export default defineConfig({
       async closeBundle() {
         await mkdir("dist/.openai", { recursive: true })
         await cp(".openai/hosting.json", "dist/.openai/hosting.json")
-        await cp("drizzle", "dist/.openai/drizzle", { recursive: true })
         await cp("out", "dist/client", { recursive: true, filter: (path) => !path.endsWith(".html") })
         await rm("dist/client/_next/static/development", { force: true, recursive: true })
       },

@@ -1,8 +1,10 @@
 import next from "next"
 import { createServer } from "node:http"
-import { DatabaseSync } from "node:sqlite"
-import { readFileSync, readdirSync, mkdirSync, existsSync } from "node:fs"
+import { mkdirSync, existsSync } from "node:fs"
+import { PGlite } from "@electric-sql/pglite"
 import { api } from "../worker/api.ts"
+import { migrate } from "./migrations.mjs"
+import { database } from "./server.mjs"
 const argument = (name) => process.argv[process.argv.indexOf(name) + 1]
 const port = Number(process.argv.includes("--port") ? argument("--port") : process.env.PORT || 3000)
 const hostname = process.env.SITES_MANAGED_LINUX_CONTAINER === "1" ? "0.0.0.0" : "127.0.0.1"
@@ -14,30 +16,10 @@ const app = useBuild ? null : next({ dev: true, turbopack: true, hostname, port 
 await app?.prepare()
 const handle = app?.getRequestHandler()
 mkdirSync(".sites-runtime", { recursive: true })
-const sql = new DatabaseSync(".sites-runtime/dev.sqlite")
-sql.exec("CREATE TABLE IF NOT EXISTS migrations (version TEXT PRIMARY KEY)")
-for (const filename of readdirSync("drizzle")
-  .filter((s) => s.endsWith(".sql"))
-  .sort()) {
-  if (!sql.prepare("SELECT version FROM migrations WHERE version=?").get(filename)) {
-    sql.exec(readFileSync("drizzle/" + filename, "utf8"))
-    sql.prepare("INSERT INTO migrations VALUES (?)").run(filename)
-  }
-}
-const DB = {
-  prepare(query) {
-    const stmt = sql.prepare(query)
-    return {
-      bind(...args) {
-        return {
-          run: () => stmt.run(...args),
-          first: () => stmt.get(...args),
-          all: () => ({ results: stmt.all(...args) }),
-        }
-      },
-    }
-  },
-}
+const sql = new PGlite(".sites-runtime/postgres")
+await migrate(sql)
+const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
+const env = { DB: database(sql), ADMIN_EMAIL, ADMIN_PASSWORD }
 const server = createServer(async (req, res) => {
   if (handle && !req.url.startsWith("/api/")) return handle(req, res)
   const chunks = []
@@ -48,7 +30,7 @@ const server = createServer(async (req, res) => {
     headers: { ...req.headers, "oai-authenticated-user-id": "local" },
     body: chunks.length ? Buffer.concat(chunks) : undefined,
   })
-  const response = await (preview ?? api)(request, { DB })
+  const response = await (preview ?? api)(request, env)
   res.writeHead(response.status, Object.fromEntries(response.headers))
   res.end(Buffer.from(await response.arrayBuffer()))
 })

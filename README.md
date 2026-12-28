@@ -10,7 +10,7 @@ npm run check
 npm run coverage
 npm run build
 ```
-El catálogo se abre en / y el plan del MVP en /avance/.
+El catálogo se abre en /, el plan del MVP en /avance/ y la administración en /admin/.
 React 19, Next.js App Router con Turbopack, TypeScript, Tailwind, shadcn/ui y Base UI. Vite empaqueta el Worker y los recursos generados por Next.
 
 La portada muestra directamente el catálogo de demostración, y las preguntas frecuentes aclaran que los precios e imágenes son ilustrativos. El registro también es una demostración: valida los datos en el navegador, no crea cuentas en un servidor y descarta la contraseña. Los datos de ejemplo se declaran en lib/demo-catalog.ts; sus imágenes, nombres, características y precios son ejemplos ilustrativos, no inventario real. Los modelos 3D son aproximaciones paramétricas originales; la vista 3D está oculta por ahora y se reactiva con `view3d` en `lib/features.ts`. La bolsa y los favoritos usan almacenamiento local.
@@ -35,10 +35,19 @@ El checkout está en modo de demostración, sin cobro ni pedido real. El código
 - Health check path: `/api/health` (indica también si la base de datos responde)
 - Variable de entorno `DATABASE_URL`: la «Internal Database URL» de la base Postgres de Render. Sin ella, la tienda funciona sin base de datos.
 
-El servidor no crea tablas ni ejecuta migraciones. Los archivos de `drizzle/` están escritos para SQLite.
+- Variables `ADMIN_EMAIL` y `ADMIN_PASSWORD`: acceso a `/admin/`. La contraseña necesita al menos 12 caracteres; cambiarla cierra todas las sesiones.
+
+`npm run start` no crea tablas. Para crearlas o actualizarlas, ejecuta `npm run migrate` con la misma `DATABASE_URL`. En un servicio gratuito, que no tiene consola, el start command puede ser `npm run migrate && npm run start`; en uno de pago, `npm run migrate` va como pre-deploy command.
+
+## Base de datos y administración
+`migrations/` define las tablas de productos, proveedores, pedidos y sesiones en PostgreSQL. Cada archivo se aplica una sola vez; uno ya aplicado no se edita, se agrega otro. La tienda todavía muestra `lib/demo-catalog.ts`: el catálogo pasará a la base en la etapa siguiente.
+
+El repositorio es público: las contraseñas van en las variables del servidor, y los costos, los enlaces de proveedores y los datos de clientes, solo en la base.
+
+En desarrollo se usa PGlite, un PostgreSQL local guardado en `.sites-runtime/`. Para probar la administración: `ADMIN_EMAIL=yo@tienda.cl ADMIN_PASSWORD=una-clave-larga npm run dev`.
 
 ## Tests
-Vitest, Testing Library y SQLite en memoria; objetivo global 80% de cobertura de líneas, ramas, funciones y sentencias. El tablero refleja el último informe verificado.
+Vitest, Testing Library y PostgreSQL en memoria (PGlite); objetivo global 80% de cobertura de líneas, ramas, funciones y sentencias. El tablero refleja el último informe verificado.
 
 ## GitHub y CI
 La rama `main` representa la versión estable y `develop` es la base de desarrollo.

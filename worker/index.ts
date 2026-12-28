@@ -1,12 +1,15 @@
 import { api, type Bindings } from "./api"
 import home from "../out/index.html?raw"
 import board from "../out/avance/index.html?raw"
+import admin from "../out/admin/index.html?raw"
 import pack from "../out/pack-3-zapatillas-de-agua-unisex/index.html?raw"
 import missing from "../out/404.html?raw"
 const pages = new Map([
   ["/", home],
   ["/avance", board],
   ["/avance/", board],
+  ["/admin", admin],
+  ["/admin/", admin],
   ["/pack-3-zapatillas-de-agua-unisex", pack],
   ["/pack-3-zapatillas-de-agua-unisex/", pack],
 ])

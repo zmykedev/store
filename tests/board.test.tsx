@@ -42,8 +42,8 @@ describe("Plan del MVP", () => {
     }
   })
   it("respeta el estado del plan cuando avanza después de un cambio local", () => {
-    const local = setStatus(nothing, "HU-02", "doing")
-    expect(storiesOf(local).find((s) => s.code === "HU-02")!.status).toBe("doing")
+    const local = setStatus(nothing, "HU-04", "doing")
+    expect(storiesOf(local).find((s) => s.code === "HU-04")!.status).toBe("doing")
     const old = { ...nothing, changes: { "HU-01": { status: "doing", base: "todo" } as const } }
     expect(storiesOf(old).find((s) => s.code === "HU-01")!.status).toBe("done")
   })
@@ -51,7 +51,7 @@ describe("Plan del MVP", () => {
     expect(parse(null)).toEqual(nothing)
     expect(parse("??")).toEqual(nothing)
     const bad = [{ ...own, sprint: "X" }, { ...own, title: " " }, { ...own, criteria: [1] }, null, "x"]
-    const changes = { "HU-02": { status: "constructor", base: "todo" }, "HU-03": null }
+    const changes = { "HU-04": { status: "constructor", base: "todo" }, "HU-03": null }
     expect(parse(JSON.stringify({ added: [...bad, own, own], changes }))).toEqual({
       added: [own],
       changes: {},
@@ -84,9 +84,9 @@ describe("Panel del MVP", () => {
     const mvp = plan.filter(inMvp)
     const done = mvp.filter((s) => s.status === "done").length
     expect(screen.getByText(`${done} de ${mvp.length} HU listas`)).toBeVisible()
-    fireEvent.change(screen.getByLabelText("Estado de HU-02"), { target: { value: "done" } })
+    fireEvent.change(screen.getByLabelText("Estado de HU-04"), { target: { value: "done" } })
     expect(screen.getByText(`${done + 1} de ${mvp.length} HU listas`)).toBeVisible()
-    expect(saved().changes["HU-02"]).toEqual({ status: "done", base: "todo" })
+    expect(saved().changes["HU-04"]).toEqual({ status: "done", base: "todo" })
   })
   it("agrega una HU en el sprint elegido y la conserva al volver", async () => {
     const page = render(<Progress />)

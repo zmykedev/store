@@ -1,36 +1,21 @@
 // @vitest-environment node
-import { DatabaseSync, type SQLInputValue } from "node:sqlite"
-import { readFileSync, readdirSync } from "node:fs"
 import { createHmac } from "node:crypto"
+import { PGlite } from "@electric-sql/pglite"
+import { migrate } from "@/scripts/migrations.mjs"
+import { database } from "@/scripts/server.mjs"
 import { api, preference, type Bindings } from "@/worker/api"
-import { beforeEach, afterEach, expect, it, vi } from "vitest"
-let db: DatabaseSync, env: Bindings
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest"
+const db = new PGlite()
+let env: Bindings
 const origin = "https://tienda.example"
 const items = [{ id: "audio-pro", size: "Grafito", quantity: 1 }]
-beforeEach(() => {
-  db = new DatabaseSync(":memory:")
-  for (const name of readdirSync("drizzle")
-    .filter((n) => n.endsWith(".sql"))
-    .sort())
-    db.exec(readFileSync("drizzle/" + name, "utf8"))
-  env = {
-    DB: {
-      prepare(stmt: string) {
-        const sql = db.prepare(stmt)
-        return {
-          bind(...args: SQLInputValue[]) {
-            return {
-              first: () => sql.get(...args),
-              run: () => sql.run(...args),
-              all: () => ({ results: sql.all(...args) }),
-            }
-          },
-        }
-      },
-    } as unknown as Bindings["DB"],
-  }
+beforeAll(() => migrate(db))
+beforeEach(async () => {
+  await db.exec("delete from sandbox_orders")
+  env = { DB: database(db) as unknown as Bindings["DB"] }
 })
-afterEach(() => db.close())
+afterAll(() => db.close())
+const saved = async () => (await db.query<Record<string, unknown>>("select * from sandbox_orders")).rows
 const send = (path: string, method = "GET", data?: unknown, headers: Record<string, string> = {}) =>
   api(
     new Request(origin + "/api/" + path, {
@@ -87,7 +72,7 @@ it("usa la tarifa del catálogo aunque el navegador intente cambiarla", async ()
   expect(body.items[1].unit_price).toBe(3990)
   expect(body.back_urls.success).toContain(body.external_reference)
   expect(preference([{ ...items[0], quantity: 3 }], origin, "ref").items).toHaveLength(1)
-  expect(db.prepare("select total from orders").get()?.total).toBe(38980)
+  expect((await saved())[0].total).toBe(38980)
 })
 it("no redirige a un destino no verificado ni a un pago de producción", async () => {
   env.MP_ACCESS_TOKEN = "test-only"
@@ -111,7 +96,7 @@ const paid = {
   transaction_amount: 38980,
 }
 const insert = () =>
-  db.exec("INSERT INTO orders (ref,owner,items,total) VALUES ('ref','tester','[]',38980)")
+  db.exec("INSERT INTO sandbox_orders (ref,owner,items,total) VALUES ('ref','tester','[]',38980)")
 it("verifica referencia, propietario, moneda, modo y monto con el proveedor", async () => {
   const path = "payment?id=123&ref=ref"
   expect((await send(path)).status).toBe(400)
@@ -124,7 +109,7 @@ it("verifica referencia, propietario, moneda, modo y monto con el proveedor", as
   expect((await send("payment?id=123&ref=no")).status).toBe(400)
   mock.mockResolvedValueOnce(Response.json(paid))
   expect((await send(path)).status).toBe(404)
-  insert()
+  await insert()
   mock.mockResolvedValueOnce(Response.json(paid))
   expect((await send(path, "GET", undefined, { "oai-authenticated-user-id": "b" })).status).toBe(404)
   for (const patch of [{ live_mode: true }, { currency_id: "USD" }, { transaction_amount: 1 }]) {
@@ -133,7 +118,7 @@ it("verifica referencia, propietario, moneda, modo y monto con el proveedor", as
   }
   mock.mockResolvedValueOnce(Response.json(paid))
   expect(await (await send(path)).json()).toEqual({ status: "approved" })
-  expect(db.prepare("select status from orders").get()?.status).toBe("approved")
+  expect((await saved())[0].status).toBe("approved")
 })
 it("solo procesa avisos de pago autenticados y consulta el estado real", async () => {
   env.MP_ACCESS_TOKEN = "test-only"
@@ -143,12 +128,12 @@ it("solo procesa avisos de pago autenticados y consulta el estado real", async (
   const post = (mac: string) =>
     send(path, "POST", {}, { "x-request-id": "abc", "x-signature": "ts=123,v1=" + mac })
   expect((await post("0".repeat(64))).status).toBe(401)
-  insert()
+  await insert()
   const signature = createHmac("sha256", "prueba").update("id:123;request-id:abc;ts:123;").digest("hex")
   vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(paid))
   expect((await post(signature)).status).toBe(200)
   expect((await post(signature)).status).toBe(200)
-  expect(db.prepare("select count(*) as count from orders where payment_id='123'").get()?.count).toBe(1)
+  expect((await saved()).map((row) => row.payment_id)).toEqual(["123"])
 })
 it("acepta el pack con sus tres tallas y rechaza combinaciones que no existen", async () => {
   const pack = { id: "pack-zapatillas-agua", size: "3 pares, tallas 36-37, 40-41 y 44-45", quantity: 1 }
