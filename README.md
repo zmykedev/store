@@ -61,7 +61,7 @@ Al arrancar, `npm run start` aplica las migraciones pendientes de `migrations/`.
 - CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica. Dependabot propone actualizaciones cada semana.
 
 ## Píxel de Meta
-Se activa al escribir su número en `metaPixel`, en `lib/features.ts`. Vacío, no carga nada. Con número, la portada y la landing piden permiso y solo miden si el visitante acepta; la respuesta se cambia en `/politicas/#privacidad`. `lib/pixel.ts` envía `PageView`, `ViewContent`, `AddToCart`, `InitiateCheckout` y `Lead` (pedido guardado, aún sin pagar), sin datos personales.
+Su número está en `metaPixel`, en `lib/features.ts`; al vaciarlo se apaga. La portada y la landing piden permiso y solo miden si el visitante acepta; la respuesta se cambia en `/politicas/#privacidad`. `lib/pixel.ts` envía `PageView`, `ViewContent`, `AddToCart`, `InitiateCheckout` y `Lead` (pedido guardado, aún sin pagar), sin datos personales.
 
 ## Base de datos y administración
 `migrations/` define las tablas de productos, proveedores, pedidos y sesiones en PostgreSQL. Cada archivo se aplica una sola vez; uno ya aplicado no se edita, se agrega otro. En `variants.stock`, null es sin límite (se pide al proveedor por cada venta) y 0 es agotada.

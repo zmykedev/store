@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest"
 import { afterEach, beforeEach, vi } from "vitest"
 import { cleanup } from "@testing-library/react"
 import { forgetTerms } from "@/components/terms"
+import { features } from "@/lib/features"
 import { forgetPixel } from "@/lib/pixel"
 import { setCatalog } from "@/lib/store"
 import { demo, demoTerms } from "./demo"
@@ -24,6 +25,8 @@ if (typeof window !== "undefined") {
   })
   beforeEach(() => {
     localStorage.clear()
+    // El píxel real no se usa en las pruebas; tests/pixel.test.tsx pone uno de ejemplo.
+    features.metaPixel = ""
     setCatalog(demo)
     vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
       if (url === "/api/catalog") return { ok: true, json: async () => demo } as Response
