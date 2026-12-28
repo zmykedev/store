@@ -4,6 +4,8 @@ import { Logo } from "./brand"
 import { CartIcon, Stepper } from "./cart"
 import { features } from "@/lib/features"
 import {
+  ALL,
+  FAVORITES,
   FREE_FROM,
   MAX,
   SHIPPING,
@@ -12,24 +14,23 @@ import {
   categories,
   defaultLine,
   imageOf,
+  limitOf,
   money,
   plural,
+  priceOf,
   products,
   quantityOf,
   regions,
   selectProducts,
-  sets,
+  soldOut,
   sorts,
   units,
-  type Category,
   type Line,
   type Product,
   type Sort,
 } from "@/lib/store"
 const Viewer = lazy(() => import("./three/viewer"))
-export type Tab = Category | "Favoritos"
-const tabs: Tab[] = [...categories, "Favoritos"]
-const altOf = (p: Product) => p.name + ", " + p.color.toLowerCase()
+const samePrice = (p: Product) => p.variants.every((v) => v.price === p.price)
 /** Agrega al carro; `from` es el botón, para animar la foto desde ahí. */
 export type Add = (lines: Line[], from: Element) => void
 type Update = (line: Line, quantity: number) => void
@@ -51,7 +52,18 @@ export function Header({ account, openAccount }: { account: string; openAccount:
     </header>
   )
 }
-export function Hero({ account, openAccount }: { account: string; openAccount: () => void }) {
+export function Hero({
+  account,
+  openAccount,
+  loading,
+  view,
+}: {
+  account: string
+  openAccount: () => void
+  loading: boolean
+  view: (id: string) => void
+}) {
+  const featured = products[0]
   return (
     <section id="inicio" className="w hero">
       <h1>Todo en un solo lugar.</h1>
@@ -68,35 +80,35 @@ export function Hero({ account, openAccount }: { account: string; openAccount: (
           {account}
         </button>
       </div>
-      <img
-        className="heroimg"
-        src="/images/audio-pro.webp"
-        width="976"
-        height="972"
-        fetchPriority="high"
-        alt="Audífonos inalámbricos color grafito"
-      />
+      {loading && <div className="heroimg" />}
+      {!loading && featured && (
+        <a
+          className="heroimg"
+          href={featured.page ?? "#producto"}
+          onClick={() => !featured.page && view(featured.id)}
+        >
+          <img src={imageOf(featured)} fetchPriority="high" alt={featured.name} />
+        </a>
+      )}
     </section>
   )
 }
-export function Categories({ pick }: { pick: (category: Category) => void }) {
+export function Categories({ pick }: { pick: (category: string) => void }) {
+  if (categories.length < 2) return null
   return (
     <section className="w sec">
       <h2>¿Qué estás buscando?</h2>
       <div className="cats">
-        {categories
-          .filter((c) => c !== "Todo")
-          .map((c) => {
-            const items = selectProducts(c)
-            const cover = items[items.length - 1]
-            return (
-              <a className="cat" href="#productos" key={c} onClick={() => pick(c)}>
-                <img className={cover.page && "tinted"} src={imageOf(cover)} alt="" loading="lazy" />
-                <b>{c}</b>
-                <span>{plural(items.length)}</span>
-              </a>
-            )
-          })}
+        {categories.map((c) => {
+          const items = selectProducts(c)
+          return (
+            <a className="cat" href="#productos" key={c} onClick={() => pick(c)}>
+              <img src={imageOf(items[0])} alt="" loading="lazy" />
+              <b>{c}</b>
+              <span>{plural(items.length)}</span>
+            </a>
+          )
+        })}
       </div>
     </section>
   )
@@ -116,6 +128,7 @@ function CardAction({
   const mine = bag.filter((l) => l.id === p.id)
   const count = units(mine)
   const last = mine.at(-1)
+  const gone = soldOut(p)
   const box = useRef<HTMLDivElement>(null)
   const swapped = useRef(false)
   // Al cambiar un control por otro, el foco del teclado sigue en la tarjeta.
@@ -140,7 +153,7 @@ function CardAction({
           }}
           more={{
             label: "Sumar uno: " + p.name,
-            disabled: last.quantity === MAX,
+            disabled: last.quantity >= limitOf(last),
             act: () => update(last, last.quantity + 1),
           }}
         />
@@ -148,17 +161,36 @@ function CardAction({
         <button
           type="button"
           className="buy press"
-          aria-label={"Agregar al carro: " + p.name}
+          aria-label={(gone ? "Agotado: " : "Agregar al carro: ") + p.name}
+          disabled={gone}
           onClick={(e) => {
             swapped.current = true
             add([defaultLine(p)], e.currentTarget)
           }}
         >
-          <CartIcon size={22} />
-          Agregar al carro
+          {!gone && <CartIcon size={22} />}
+          {gone ? "Agotado" : "Agregar al carro"}
         </button>
       )}
     </div>
+  )
+}
+/** Mientras llegan los productos, o si no se pudieron leer. */
+export function Waiting({ failed, retry }: { failed: boolean; retry: () => void }) {
+  return (
+    <section id="productos" className="w sec waiting">
+      <h2>Productos</h2>
+      {failed ? (
+        <div className="none">
+          <p role="alert">No pudimos cargar los productos.</p>
+          <button type="button" className="go press" onClick={retry}>
+            Reintentar
+          </button>
+        </div>
+      ) : (
+        <p role="status">Cargando productos…</p>
+      )}
+    </section>
   )
 }
 export function Products({
@@ -173,8 +205,8 @@ export function Products({
   update,
   view,
 }: {
-  tab: Tab
-  pick: (tab: Tab) => void
+  tab: string
+  pick: (tab: string) => void
   query: string
   search: (query: string) => void
   likes: string[]
@@ -186,8 +218,8 @@ export function Products({
 }) {
   const [sort, setSort] = useState<Sort>("Destacados")
   const items =
-    tab === "Favoritos"
-      ? selectProducts("Todo", sort, query).filter((p) => likes.includes(p.id))
+    tab === FAVORITES
+      ? selectProducts(ALL, sort, query).filter((p) => likes.includes(p.id))
       : selectProducts(tab, sort, query)
   return (
     <section id="productos" className="w sec">
@@ -215,7 +247,7 @@ export function Products({
         </div>
       </div>
       <div className="tabs" role="group" aria-label="Categorías">
-        {tabs.map((t) => (
+        {[ALL, ...categories, FAVORITES].map((t) => (
           <button type="button" className="tab" key={t} aria-pressed={t === tab} onClick={() => pick(t)}>
             {t}
           </button>
@@ -233,7 +265,7 @@ export function Products({
                   aria-label={"Ver " + p.name}
                   onClick={() => !p.page && view(p.id)}
                 >
-                  <img src={imageOf(p)} alt={altOf(p)} loading="lazy" />
+                  <img src={imageOf(p)} alt={p.name} loading="lazy" />
                 </a>
                 <button
                   type="button"
@@ -255,13 +287,13 @@ export function Products({
               </div>
               <div className="info">
                 <h3>{p.name}</h3>
-                <span>{p.color}</span>
-                <b>{(p.variants ? "Desde " : "") + money(p.price)}</b>
+                <span>{p.category}</span>
+                <b>{(samePrice(p) ? "" : "Desde ") + money(p.price)}</b>
               </div>
               {p.page ? (
                 <div className="act">
                   <a className="buy press" href={p.page} aria-label={"Elegir tallas: " + p.name}>
-                    Elegir tallas
+                    {soldOut(p) ? "Agotado" : "Elegir tallas"}
                   </a>
                 </div>
               ) : (
@@ -274,21 +306,25 @@ export function Products({
       {!items.length && (
         <div className="none">
           <p role="status">
-            {tab === "Favoritos" && !query
-              ? "Todavía no guardas favoritos. Toca el corazón de un producto."
-              : "No encontramos ese producto. Prueba con otra palabra."}
+            {!products.length
+              ? "Todavía no hay productos publicados. Vuelve pronto."
+              : tab === FAVORITES && !query
+                ? "Todavía no guardas favoritos. Toca el corazón de un producto."
+                : "No encontramos ese producto. Prueba con otra palabra."}
           </p>
-          <button
-            type="button"
-            className="go press"
-            onClick={() => {
-              pick("Todo")
-              search("")
-              setSort("Destacados")
-            }}
-          >
-            Ver todos los productos
-          </button>
+          {products.length > 0 && (
+            <button
+              type="button"
+              className="go press"
+              onClick={() => {
+                pick(ALL)
+                search("")
+                setSort("Destacados")
+              }}
+            >
+              Ver todos los productos
+            </button>
+          )}
         </div>
       )}
     </section>
@@ -303,9 +339,10 @@ type Buy = {
 }
 /** Ficha del producto elegido. Se monta con key={product.id} para reiniciar variante, cantidad, zoom y 3D. */
 function Sheet({ product: p, bag, region, add, buyNow, openBag }: Buy & { product: Product }) {
-  const [size, setSize] = useState(p.sizes[0])
+  const [size, setSize] = useState(defaultLine(p).size)
   const [wanted, want] = useState(1)
-  const room = MAX - quantityOf(bag, { id: p.id, size, quantity: 1 })
+  const limit = limitOf({ id: p.id, size, quantity: 1 })
+  const room = Math.max(0, limit - quantityOf(bag, { id: p.id, size, quantity: 1 }))
   const full = room === 0
   const quantity = Math.max(1, Math.min(wanted, room))
   const line = { id: p.id, size, quantity }
@@ -313,22 +350,24 @@ function Sheet({ product: p, bag, region, add, buyNow, openBag }: Buy & { produc
   return (
     <div className="dt">
       <h2>{p.name}</h2>
-      <strong className="big">{money(p.price)}</strong>
-      <p>{p.description}</p>
+      <strong className="big">{money(priceOf(line))}</strong>
+      {p.description && <p className="desc">{p.description}</p>}
       <div className="opt">
         <span>
           Elegiste: <b>{size}</b>
         </span>
         <div className="vars" role="group" aria-label="Variante">
-          {p.sizes.map((s) => (
+          {p.variants.map(({ name, stock }) => (
             <button
               type="button"
               className="var press"
-              key={s}
-              aria-pressed={s === size}
-              onClick={() => setSize(s)}
+              key={name}
+              aria-pressed={name === size}
+              disabled={stock === 0}
+              onClick={() => setSize(name)}
             >
-              {s}
+              {name}
+              {stock === 0 && " (agotado)"}
             </button>
           ))}
         </div>
@@ -343,13 +382,17 @@ function Sheet({ product: p, bag, region, add, buyNow, openBag }: Buy & { produc
         />
         {quantity > 1 && (
           <b>
-            {quantity} por {money(p.price * quantity)}
+            {quantity} por {money(priceOf(line) * quantity)}
           </b>
         )}
       </div>
       {full && (
         <p role="alert" className="err">
-          Alcanzaste el límite para este carro.
+          {limit === 0
+            ? "Este producto está agotado."
+            : limit < MAX
+              ? "Ya tienes en tu carro todas las unidades que quedan."
+              : "Alcanzaste el límite para este carro."}
         </p>
       )}
       <div className="two">
@@ -383,6 +426,12 @@ function Sheet({ product: p, bag, region, add, buyNow, openBag }: Buy & { produc
         </button>
       )}
       <div className="facts">
+        {p.details && (
+          <p className="desc">
+            <b>Medidas y detalles</b>
+            {p.details}
+          </p>
+        )}
         <p>
           <b>
             Envío a {region || "todo Chile"}: {money(SHIPPING)}
@@ -400,123 +449,66 @@ function Sheet({ product: p, bag, region, add, buyNow, openBag }: Buy & { produc
 function Shot({ product: p }: { product: Product }) {
   const [near, zoom] = useState(false)
   const [model, show] = useState(false)
+  const [photo, choose] = useState(0)
+  const src = p.photos[photo] ?? imageOf(p)
   return (
-    <div className="shot">
-      {model ? (
-        <Suspense
-          fallback={
-            <div className="loading" role="status">
-              Cargando modelo…
-            </div>
-          }
-        >
-          <Viewer product={p} />
-        </Suspense>
-      ) : (
-        <>
-          <img className={near ? "foto cerca" : "foto"} src={imageOf(p)} alt={altOf(p)} />
-          <button type="button" className="zoom press" aria-pressed={near} onClick={() => zoom(!near)}>
-            {near ? "Alejar foto" : "Acercar foto"}
+    <>
+      <div className="shot">
+        {model ? (
+          <Suspense
+            fallback={
+              <div className="loading" role="status">
+                Cargando modelo…
+              </div>
+            }
+          >
+            <Viewer product={p} />
+          </Suspense>
+        ) : (
+          <>
+            <img className={near ? "foto cerca" : "foto"} src={src} alt={p.name} />
+            <button type="button" className="zoom press" aria-pressed={near} onClick={() => zoom(!near)}>
+              {near ? "Alejar foto" : "Acercar foto"}
+            </button>
+          </>
+        )}
+        {features.view3d && p.shape && (
+          <button type="button" className="mode press" onClick={() => show(!model)}>
+            {model ? <Photo size={18} /> : <Box size={18} />}
+            {model ? "Ver foto" : "Ver en 3D"}
           </button>
-        </>
+        )}
+      </div>
+      {p.photos.length > 1 && (
+        <div className="thumbs" role="group" aria-label="Fotos del producto">
+          {p.photos.map((url, i) => (
+            <button
+              type="button"
+              className="th"
+              key={url}
+              aria-pressed={i === photo}
+              aria-label={"Foto " + (i + 1)}
+              onClick={() => {
+                choose(i)
+                show(false)
+              }}
+            >
+              <img src={url} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
       )}
-      {features.view3d && p.shape && (
-        <button type="button" className="mode press" onClick={() => show(!model)}>
-          {model ? <Photo size={18} /> : <Box size={18} />}
-          {model ? "Ver foto" : "Ver en 3D"}
-        </button>
-      )}
-    </div>
+    </>
   )
 }
-export function Detail({
-  product,
-  view,
-  ...buy
-}: Buy & {
-  product: Product
-  view: (id: string) => void
-}) {
+export function Detail({ product, ...buy }: Buy & { product: Product }) {
   return (
     <section id="producto" className="w sec det" aria-label="Producto elegido">
       <div>
         <Shot key={product.id} product={product} />
-        <div className="thumbs" role="group" aria-label="Elegir producto">
-          {products
-            .filter((p) => !p.page)
-            .map((p) => (
-              <button
-                type="button"
-                className="th"
-                key={p.id}
-                aria-pressed={p.id === product.id}
-                aria-label={"Ver " + p.name}
-                onClick={() => view(p.id)}
-              >
-                <img src={imageOf(p)} alt="" loading="lazy" />
-              </button>
-            ))}
-        </div>
       </div>
       <Sheet key={product.id} product={product} {...buy} />
     </section>
-  )
-}
-const priceOf = (items: Product[]) => money(items.reduce((sum, p) => sum + p.price, 0))
-export function Sets({ bag, add }: { bag: Line[]; add: Add }) {
-  const [home, desk] = [sets.hogar, sets.escritorio].map((ids) => ids.map((id) => byId(id)!))
-  const button = (items: Product[]) => {
-    const lines = items.map(defaultLine)
-    return (
-      <button
-        type="button"
-        className="go press"
-        disabled={!lines.some((line) => canAdd(bag, line))}
-        onClick={(e) => add(lines, e.currentTarget)}
-      >
-        Agregar los 3 al carro
-      </button>
-    )
-  }
-  return (
-    <>
-      <section className="w sec hogar">
-        <img
-          src="/images/set-hogar.webp"
-          loading="lazy"
-          alt="Vaso térmico y cesta con mantas junto a una repisa"
-        />
-        <div className="under">
-          <h2>Tu hogar, a tu manera.</h2>
-          <div>
-            <p>Vaso térmico, lámpara LED y cesta organizadora por {priceOf(home)}.</p>
-            {button(home)}
-          </div>
-        </div>
-      </section>
-      <section className="w sec esc">
-        <div>
-          <h2>Un escritorio más ordenado.</h2>
-          <p className="setp">Los tres productos por {priceOf(desk)}.</p>
-          <ul>
-            {desk.map((p) => (
-              <li key={p.id}>
-                <img src={imageOf(p)} alt="" loading="lazy" />
-                <span>{p.name}</span>
-                <b>{money(p.price)}</b>
-              </li>
-            ))}
-          </ul>
-          {button(desk)}
-        </div>
-        <img
-          className="ph"
-          src="/images/set-escritorio.webp"
-          loading="lazy"
-          alt="Escritorio con teclado, mouse, lámpara y soporte para notebook"
-        />
-      </section>
-    </>
   )
 }
 export function RegionOptions() {
@@ -554,10 +546,6 @@ export function Faq() {
         <details open>
           <summary>¿Puedo cambiar un producto?</summary>
           <p>La política de cambios y devoluciones se publicará antes de abrir las ventas.</p>
-        </details>
-        <details>
-          <summary>¿Los precios son reales?</summary>
-          <p>No todavía. Es un catálogo de demostración, con imágenes y precios ilustrativos.</p>
         </details>
         <details>
           <summary>¿Ya hacen envíos?</summary>

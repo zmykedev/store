@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Eye, EyeOff } from "lucide-react"
 import { Logo } from "./brand"
+import { ProductsAdmin } from "./products"
 
 type Totals = { products: number; orders: number }
 const missing = {
@@ -125,13 +126,10 @@ function Panel({ totals, left }: { totals: Totals; left: () => void }) {
   return (
     <div className="pcol">
       <div className="sum">
-        <span>Productos guardados</span>
-        <span>{totals.products}</span>
-      </div>
-      <div className="sum">
         <span>Pedidos guardados</span>
         <span>{totals.orders}</span>
       </div>
+      <ProductsAdmin expired={left} />
       {failed && (
         <p className="err" role="alert">
           No pudimos cerrar la sesión. Vuelve a intentarlo.
@@ -147,6 +145,7 @@ function Panel({ totals, left }: { totals: Totals; left: () => void }) {
 export function Admin() {
   const [view, setView] = useState<View>("loading")
   const load = useCallback(async () => setView(await read()), [])
+  const leave = useCallback(() => setView("login"), [])
   useEffect(() => {
     void load()
   }, [load])
@@ -167,9 +166,7 @@ export function Admin() {
         </div>
       )}
       {view === "login" && <Login done={load} />}
-      {typeof view === "object" && "products" in view && (
-        <Panel totals={view} left={() => setView("login")} />
-      )}
+      {typeof view === "object" && "products" in view && <Panel totals={view} left={leave} />}
     </main>
   )
 }

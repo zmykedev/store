@@ -136,7 +136,7 @@ export function Dock({
 const easing = "cubic-bezier(0.77, 0, 0.175, 1)"
 /** La foto viaja al carro: muestra dónde quedó el producto. */
 export function fly(from: Element, cart: HTMLElement | null) {
-  const img = from.closest(".card, .det, .hogar, .esc")?.querySelector("img")
+  const img = from.closest(".card, .det")?.querySelector("img")
   if (!img?.animate || !cart || matchMedia("(prefers-reduced-motion: reduce)").matches) return
   const a = img.getBoundingClientRect()
   const z = cart.getBoundingClientRect()

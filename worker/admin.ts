@@ -1,4 +1,5 @@
 import type { Bindings } from "./api"
+import { catalogAdmin } from "./catalog.ts"
 const DAYS = 7
 // Respaldo para todos los visitantes juntos. Un número bajo permitiría a cualquiera dejar fuera al dueño;
 // el límite por visitante está en scripts/server.mjs.
@@ -54,8 +55,8 @@ async function handle(request: Request, env: Bindings, url: URL) {
     (url.protocol === "https:" ? "; Secure" : "")
   const token = /(?:^|;\s*)admin=([a-f0-9]{64})(?:;|$)/.exec(request.headers.get("cookie") ?? "")?.[1]
 
-  if (path === "/api/admin") {
-    if (method !== "GET") return problem(405)
+  if (path !== "/api/admin/login" && path !== "/api/admin/logout") {
+    if (path === "/api/admin" && method !== "GET") return problem(405)
     if (!token) {
       // Avisa antes de pedir la contraseña si la base no está lista.
       await env.DB.prepare("select 1 from admin_sessions limit 1").bind().first()
@@ -67,6 +68,7 @@ async function handle(request: Request, env: Bindings, url: URL) {
       .bind(await hashOf(token, mail, password))
       .first()
     if (!session) return problem(401)
+    if (path !== "/api/admin") return catalogAdmin(request, env, url)
     return reply(
       await env.DB.prepare(
         "select (select count(*)::int from products) as products, (select count(*)::int from orders) as orders",
@@ -76,7 +78,6 @@ async function handle(request: Request, env: Bindings, url: URL) {
     )
   }
 
-  if (path !== "/api/admin/login" && path !== "/api/admin/logout") return problem(404)
   if (method !== "POST") return problem(405)
   if (request.headers.get("origin") !== url.origin) return problem(403)
   if (path === "/api/admin/logout") {

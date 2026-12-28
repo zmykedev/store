@@ -42,7 +42,7 @@ export const plan: Story[] = [
     story: "Como dueño, quiero guardar productos y pedidos en una base de datos, para no perder información.",
     criteria: ["Base de datos creada en Render", "Tablas definidas", "Tienda conectada a la base"],
     priority: "alta",
-    status: "doing",
+    status: "done",
   },
   {
     code: "HU-03",
@@ -64,7 +64,7 @@ export const plan: Story[] = [
       "Puedo ocultar un producto sin borrarlo",
     ],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-05",
@@ -73,7 +73,7 @@ export const plan: Story[] = [
     story: "Como dueño, quiero subir fotos de cada producto, para mostrar lo que realmente vendo.",
     criteria: ["Puedo subirlas desde el celular", "Se ven bien en móvil y escritorio"],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-06",
@@ -82,7 +82,7 @@ export const plan: Story[] = [
     story: "Como cliente, quiero ver productos y precios actualizados, para saber qué puedo comprar hoy.",
     criteria: ["Los cambios se ven sin volver a publicar la tienda", "Ya no aparecen productos de ejemplo"],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-07",
@@ -91,7 +91,7 @@ export const plan: Story[] = [
     story: "Como cliente, quiero saber si un producto está agotado, para no pedir algo que no hay.",
     criteria: ["Stock por variante", "Una variante agotada no se puede agregar al carrito"],
     priority: "alta",
-    status: "todo",
+    status: "done",
   },
   {
     code: "HU-08",

@@ -9,7 +9,13 @@ const db = new PGlite()
 let env: Bindings
 const origin = "https://tienda.example"
 const items = [{ id: "audio-pro", size: "Grafito", quantity: 1 }]
-beforeAll(() => migrate(db))
+beforeAll(async () => {
+  await migrate(db)
+  await db.exec(`
+    insert into products (id, category_id, name, visible) values ('audio-pro', 'verano', 'Audífonos', true);
+    insert into variants (product_id, name, price) values ('audio-pro', 'Grafito', 34990);
+  `)
+})
 beforeEach(async () => {
   await db.exec("delete from sandbox_orders")
   env = { DB: database(db) as unknown as Bindings["DB"] }

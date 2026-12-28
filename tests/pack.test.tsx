@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import Home from "@/app/page"
+import { show } from "./show"
+import { demo } from "./demo"
 import Pack, { metadata } from "@/app/pack-3-zapatillas-de-agua-unisex/page"
 import {
   FOOT,
@@ -20,6 +22,7 @@ import {
   byId,
   delivery,
   readSession,
+  setCatalog,
   suggest,
   total,
   validBag,
@@ -71,19 +74,18 @@ describe("Reglas del pack", () => {
   })
   it("no sugiere sumarlo directo, porque hay que elegir tallas", () => {
     const bag = [{ id: "audio-pro", size: "Grafito", quantity: 1 }]
-    expect(byId(PACK_ID)!.sku).toBe("ZAP-AGUA-NEG")
     expect(suggest(bag).map((s) => s.product.id)).not.toContain(PACK_ID)
   })
 })
 describe("Landing del pack", () => {
   it("tiene su título y descripción para buscadores", () => {
     expect(metadata.title).toBe("Zapatillas de Agua Unisex para Playa y Piscina, 1 par o pack de 3")
-    expect(metadata.description).toContain("$34.990")
+    expect(metadata.description).toContain("pack de 3")
   })
   it.each(["Comprar ahora", "Agregar al carro"])(
     "«%s» avisa en cada par sin talla y no agrega",
-    (name) => {
-      render(<Pack />)
+    async (name) => {
+      await show(<Pack />)
       pick(2, "40-41")
       click(name)
       expect(screen.getAllByText("Falta elegir esta talla")).toHaveLength(2)
@@ -95,8 +97,8 @@ describe("Landing del pack", () => {
       expect(screen.getByText("Pie de hasta 23,6 cm")).toBeVisible()
     },
   )
-  it("agrega dos packs distintos y los muestra por separado en el carro", () => {
-    render(<Pack />)
+  it("agrega dos packs distintos y los muestra por separado en el carro", async () => {
+    await show(<Pack />)
     pickAll(...small)
     click("Agregar al carro")
     expect(screen.queryByRole("dialog")).toBeNull()
@@ -113,9 +115,9 @@ describe("Landing del pack", () => {
     fireEvent.click(dialog().getByRole("button", { name: /^Eliminar del carro/ }))
     expect(dialog().getByRole("link", { name: "Ver productos" })).toHaveAttribute("href", "/#productos")
   })
-  it("vende 1 par con una sola talla, más caro por par que el pack", () => {
+  it("vende 1 par con una sola talla, más caro por par que el pack", async () => {
     expect(SINGLE_PRICE * PAIRS).toBeGreaterThan(PACK_PRICE)
-    render(<Pack />)
+    await show(<Pack />)
     click(/^1 par/)
     expect(screen.queryByRole("group", { name: "Talla par 2" })).toBeNull()
     click("Comprar ahora")
@@ -126,16 +128,16 @@ describe("Landing del pack", () => {
     expect(dialog().getByText("1 par, talla 40-41")).toBeVisible()
     expect(dialog().getByText("$18.980")).toBeVisible()
   })
-  it("conserva las tallas al cambiar entre 1 par y el pack", () => {
-    render(<Pack />)
+  it("conserva las tallas al cambiar entre 1 par y el pack", async () => {
+    await show(<Pack />)
     pickAll(...small)
     click(/^1 par/)
     click(/^Pack de 3 pares/)
     click("Agregar al carro")
     expect(readSession().bag).toEqual([line(small)])
   })
-  it("recomienda la talla y la aplica al par elegido", () => {
-    render(<Pack />)
+  it("recomienda la talla y la aplica al par elegido", async () => {
+    await show(<Pack />)
     const slider = screen.getByRole("slider", { name: "Largo de tu pie" })
     expect(slider).toHaveAttribute("max", String(FOOT.max))
     expect(screen.getByText("Tu talla es 40-41")).toBeVisible()
@@ -147,9 +149,9 @@ describe("Landing del pack", () => {
     expect(pair(3).getByRole("button", { name: "44-45" })).toHaveAttribute("aria-pressed", "true")
     expect(pair(1).getByRole("button", { name: "44-45" })).toHaveAttribute("aria-pressed", "false")
   })
-  it("avisa cuando ese pack ya llegó al límite", () => {
+  it("avisa cuando ese pack ya llegó al límite", async () => {
     store([line(small, MAX)])
-    render(<Pack />)
+    await show(<Pack />)
     pickAll(...small)
     click("Agregar al carro")
     expect(screen.getByRole("alert")).toHaveTextContent("límite")
@@ -157,17 +159,47 @@ describe("Landing del pack", () => {
     pick(1, "44-45")
     expect(screen.queryByRole("alert")).toBeNull()
   })
-  it("conserva un carro guardado antes de que existiera el pack", () => {
+  it("conserva un carro guardado antes de que existiera el pack", async () => {
     const old = { id: "termo", size: "900 ml", quantity: 2 }
     store([old])
-    render(<Pack />)
+    await show(<Pack />)
     expect(btn("Abrir carro, 2 productos")).toBeVisible()
     pickAll(...small)
     click("Agregar al carro")
     expect(readSession().bag).toEqual([old, line(small)])
   })
+  it("usa los precios y el stock de la base", async () => {
+    const shoes = demo.at(-1)!
+    const variants = shoes.variants.map((v) => ({
+      ...v,
+      price: v.name.startsWith("1 par") ? 16990 : 39990,
+      stock: v.name === singleSize("36-37") || v.name === packSize(small) ? 0 : null,
+    }))
+    vi.mocked(fetch).mockImplementation(async () => Response.json([{ ...shoes, variants }]))
+    await show(<Pack />)
+    expect(btn(/^Pack de 3 pares/)).toHaveTextContent("$39.990Ahorras $10.980")
+    pickAll(...small)
+    click("Agregar al carro")
+    expect(screen.getByRole("alert")).toHaveTextContent("Esas tallas están agotadas")
+    click(/^1 par/)
+    expect(btn("36-37")).toBeDisabled()
+    click("38-39")
+    click("Agregar al carro")
+    expect(btn("Abrir carro, 1 producto")).toHaveTextContent("$16.990")
+  })
+  it("no se puede comprar si el producto está oculto o no hay conexión", async () => {
+    setCatalog([])
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }))
+    await show(<Pack />)
+    expect(screen.getByRole("alert")).toHaveTextContent("No pudimos conectar")
+    expect(btn("Comprar ahora")).toBeDisabled()
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json([]))
+    click("Reintentar")
+    expect(await screen.findByText(/no está disponible/)).toBeVisible()
+    expect(btn("Agregar al carro")).toBeDisabled()
+  })
   it("relee el carro si cambió en otra pestaña o al volver atrás", async () => {
-    render(<Pack />)
+    await show(<Pack />)
     store([line(small)])
     act(() => void window.dispatchEvent(new Event("storage")))
     await waitFor(() => expect(btn("Abrir carro, 1 producto")).toBeVisible())
@@ -176,8 +208,8 @@ describe("Landing del pack", () => {
     await waitFor(() => expect(btn("Abrir carro, 3 productos")).toBeVisible())
   })
 })
-it("la tienda lleva a la landing en vez de agregar directo", () => {
-  render(<Home />)
+it("la tienda lleva a la landing en vez de agregar directo", async () => {
+  await show(<Home />)
   fireEvent.click(screen.getByRole("link", { name: /Verano\s*1 producto/ }))
   const card = within(screen.getByRole("article"))
   const name = "Zapatillas de Agua Unisex"

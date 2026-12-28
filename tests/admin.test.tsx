@@ -3,15 +3,18 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import AdminPage from "@/app/admin/page"
 /** Responde cada petición, en orden, con un código y datos opcionales; 0 simula una caída de la red. */
 function answers(...list: [number, unknown?][]) {
+  const calls: [string, RequestInit?][] = []
   const mock = vi.fn(async (_url: string, _init?: RequestInit) => {
+    if (_url === "/api/admin/catalog") return Response.json({ categories: [], products: [] })
+    calls.push([_url, _init])
     const [status, data = {}] = list.shift()!
     if (!status) throw new TypeError("sin conexión")
     return Response.json(data, { status })
   })
   vi.stubGlobal("fetch", mock)
-  return mock
+  return calls
 }
-const totals = { products: 3, orders: 0 }
+const totals = { products: 3, orders: 7 }
 const fill = (mail: string, password: string) => {
   fireEvent.change(screen.getByLabelText("Correo"), { target: { value: mail } })
   fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: password } })
@@ -22,10 +25,10 @@ it("entra, muestra los totales y cierra la sesión", async () => {
   render(<AdminPage />)
   await screen.findByLabelText("Correo")
   fill("yo@tienda.cl", "una-clave-larga")
-  expect(await screen.findByText("Productos guardados")).toBeVisible()
-  expect(screen.getByText("3")).toBeVisible()
-  expect(mock.mock.calls[1][0]).toBe("/api/admin/login")
-  expect(JSON.parse(String(mock.mock.calls[1][1]?.body))).toEqual({
+  expect(await screen.findByText("Todavía no hay productos.")).toBeVisible()
+  expect(screen.getByText("7")).toBeVisible()
+  expect(mock[1][0]).toBe("/api/admin/login")
+  expect(JSON.parse(String(mock[1][1]?.body))).toEqual({
     email: "yo@tienda.cl",
     password: "una-clave-larga",
   })
@@ -33,7 +36,7 @@ it("entra, muestra los totales y cierra la sesión", async () => {
   fireEvent.click(leave)
   expect(await screen.findByText(/No pudimos cerrar la sesión/)).toBeVisible()
   fireEvent.click(leave)
-  await vi.waitFor(() => expect(mock).toHaveBeenCalledTimes(5))
+  await vi.waitFor(() => expect(mock).toHaveLength(5))
   fireEvent.click(leave)
   expect(await screen.findByLabelText("Correo")).toBeVisible()
 })
@@ -43,7 +46,7 @@ it("explica por qué no se pudo entrar", async () => {
   await screen.findByLabelText("Correo")
   fill("", "")
   expect(screen.getByRole("alert")).toHaveTextContent("Escribe tu correo")
-  expect(mock).toHaveBeenCalledTimes(1)
+  expect(mock).toHaveLength(1)
   fill("yo@tienda.cl", "mala")
   expect(await screen.findByText("El correo o la contraseña no coinciden.")).toBeVisible()
   fill("yo@tienda.cl", "otra")
@@ -88,5 +91,5 @@ it("muestra y vuelve a ocultar la contraseña sin enviarla", async () => {
   expect(input).toHaveValue("una-clave-larga")
   fireEvent.click(screen.getByRole("button", { name: "Ocultar contraseña" }))
   expect(input).toHaveAttribute("type", "password")
-  expect(mock).toHaveBeenCalledTimes(1)
+  expect(mock).toHaveLength(1)
 })

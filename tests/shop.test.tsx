@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from "vitest"
 import { features } from "@/lib/features"
 import { act, within, render, screen, fireEvent, waitFor } from "@testing-library/react"
 import Home from "@/app/page"
+import { show } from "./show"
+import { demo } from "./demo"
 import { Checkout, PaymentResult } from "@/components/commerce"
 import { MAX, readSession } from "@/lib/store"
 const btn = (name: string | RegExp) => screen.getByRole("button", { name })
@@ -17,6 +19,8 @@ const cards = () => screen.queryAllByRole("article")
 const line = { id: "audio-pro", size: "Grafito", quantity: 1 }
 const network = (data: unknown, status = 200) =>
   vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(data, { status }))
+const catalog = (items: typeof demo) =>
+  vi.mocked(fetch).mockImplementation(async () => Response.json(items))
 const fill = (scope: Pick<typeof screen, "getByLabelText">) => {
   const set = (label: string, value: string) =>
     fireEvent.change(scope.getByLabelText(label), { target: { value } })
@@ -28,7 +32,7 @@ const fill = (scope: Pick<typeof screen, "getByLabelText">) => {
 const registerForm = () => within(document.getElementById("registro")!)
 describe("Viaje de compra", () => {
   it("ajusta cantidades en el carro y calcula el envío", async () => {
-    render(<Home />)
+    await show(<Home />)
     click("Agregar al carro: Audífonos inalámbricos")
     expect(screen.queryByRole("dialog")).toBeNull()
     click("Abrir carro, 1 producto")
@@ -43,7 +47,7 @@ describe("Viaje de compra", () => {
   })
   it("compra con registro y pago de ejemplo", async () => {
     localStorage.setItem("premium-max.v1", JSON.stringify({ bag: [line], likes: [] }))
-    render(<Home />)
+    await show(<Home />)
     click("Abrir carro, 1 producto")
     expect(dialog().getByText("Carro")).toHaveAttribute("aria-current", "step")
     hit("Continuar con la compra")
@@ -78,7 +82,7 @@ describe("Viaje de compra", () => {
     expect(dialog().getByText("Revisa tu compra")).toBeVisible()
   })
   it("muestra los errores del registro y los limpia al corregir", async () => {
-    render(<Home />)
+    await show(<Home />)
     fireEvent.click(screen.getAllByRole("button", { name: "Registrarse" })[0])
     hit("Crear cuenta")
     expect(dialog().getAllByRole("alert")).toHaveLength(4)
@@ -88,15 +92,15 @@ describe("Viaje de compra", () => {
     await close()
   })
   it("registra desde la sección sin abrir un panel", async () => {
-    render(<Home />)
+    await show(<Home />)
     fill(registerForm())
     fireEvent.click(registerForm().getByRole("button", { name: "Crear cuenta" }))
     expect(await screen.findByText("Hola, Ana.", {}, { timeout: 2000 })).toBeVisible()
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(screen.getByText("Región elegida: Maule.")).toBeVisible()
   })
-  it("filtra por categoría, favoritos y texto, y ordena", () => {
-    render(<Home />)
+  it("filtra por categoría, favoritos y texto, y ordena", async () => {
+    await show(<Home />)
     expect(cards()).toHaveLength(10)
     click("Oficina")
     expect(cards()).toHaveLength(2)
@@ -118,7 +122,7 @@ describe("Viaje de compra", () => {
     expect(cards()[0]).toHaveTextContent("Estuche de viaje")
   })
   it("elige producto y variante en la ficha, y acerca la foto", async () => {
-    render(<Home />)
+    await show(<Home />)
     const detail = within(screen.getByRole("region", { name: "Producto elegido" }))
     fireEvent.click(screen.getByRole("link", { name: "Ver Teclado compacto" }))
     expect(detail.getByRole("heading")).toHaveTextContent("Teclado compacto")
@@ -127,40 +131,79 @@ describe("Viaje de compra", () => {
     expect(btn("Alejar foto")).toHaveAttribute("aria-pressed", "true")
     click("Agregar al carro")
     expect(readSession().bag).toEqual([{ id: "teclado", size: "Inglés", quantity: 1 }])
-    fireEvent.click(detail.getByRole("button", { name: "Ver Lámpara LED de escritorio" }))
-    expect(detail.getByAltText("Lámpara LED de escritorio, blanco cálido")).toBeVisible()
+    fireEvent.click(screen.getByRole("link", { name: "Ver Lámpara LED de escritorio" }))
+    expect(detail.getByAltText("Lámpara LED de escritorio")).toBeVisible()
   })
-  it("oculta la vista 3D mientras está desactivada", () => {
-    render(<Home />)
+  it("oculta la vista 3D mientras está desactivada", async () => {
+    await show(<Home />)
     expect(screen.queryByText("Ver en 3D")).toBeNull()
   })
   it("muestra el modelo 3D al activarlo, solo en productos que lo tienen", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
     vi.spyOn(features, "view3d", "get").mockReturnValue(true)
-    render(<Home />)
+    await show(<Home />)
     const detail = within(screen.getByRole("region", { name: "Producto elegido" }))
     fireEvent.click(screen.getByRole("link", { name: "Ver Teclado compacto" }))
     expect(detail.queryByText("Ver en 3D")).toBeNull()
-    fireEvent.click(detail.getByRole("button", { name: "Ver Lámpara LED de escritorio" }))
+    fireEvent.click(screen.getByRole("link", { name: "Ver Lámpara LED de escritorio" }))
     click("Ver en 3D")
     expect(await screen.findByRole("slider")).toBeVisible()
     click("Ver foto")
-    expect(detail.getByAltText("Lámpara LED de escritorio, blanco cálido")).toBeVisible()
+    expect(detail.getByAltText("Lámpara LED de escritorio")).toBeVisible()
   })
-  it("agrega los conjuntos completos y los deshace", () => {
-    render(<Home />)
-    const [home, desk] = screen.getAllByRole("button", { name: "Agregar los 3 al carro" })
-    fireEvent.click(home)
-    expect(screen.getByText("Agregado al carro: 3 productos en tu carro")).toBeInTheDocument()
-    expect(btn("Abrir carro, 3 productos")).toHaveTextContent("$51.970")
-    fireEvent.click(desk)
-    expect(readSession().bag).toHaveLength(6)
+  it("deshace lo último agregado", async () => {
+    await show(<Home />)
+    click("Agregar al carro: Mouse inalámbrico")
+    click("Agregar al carro: Teclado compacto")
+    expect(readSession().bag).toHaveLength(2)
     click("Deshacer")
-    expect(readSession().bag.map((l) => l.id)).toEqual(["termo", "lampara", "cesta"])
-    expect(btn("Abrir carro, 3 productos")).toHaveFocus()
+    expect(readSession().bag.map((l) => l.id)).toEqual(["mouse"])
+    expect(btn("Abrir carro, 1 producto")).toHaveFocus()
   })
-  it("cambia la cantidad desde la tarjeta sin perder el foco", () => {
-    render(<Home />)
+  it("muestra agotado lo que no queda y limita al stock", async () => {
+    const [first, ...rest] = demo
+    const [a, b] = first.variants
+    const variants = [
+      { ...a, stock: 0 },
+      { ...b, price: 39990, stock: 2 },
+    ]
+    const gone = { ...rest[0], variants: rest[0].variants.map((v) => ({ ...v, stock: 0 })) }
+    catalog([{ ...first, photos: ["/fotos/1", "/fotos/2"], variants }, gone])
+    localStorage.setItem("premium-max.v1", JSON.stringify({ bag: [line], likes: [] }))
+    await show(<Home />)
+    expect(btn("Abrir carro, 0 productos")).toBeVisible()
+    expect(btn("Agotado: Teclado compacto")).toBeDisabled()
+    expect(btn("Grafito (agotado)")).toBeDisabled()
+    expect(btn("Negro")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText("$39.990", { selector: "strong" })).toBeVisible()
+    click("Foto 2")
+    expect(btn("Foto 2")).toHaveAttribute("aria-pressed", "true")
+    click("Agregar al carro: Audífonos inalámbricos")
+    click("Sumar uno: Audífonos inalámbricos")
+    expect(btn("Sumar uno: Audífonos inalámbricos")).toBeDisabled()
+    expect(screen.getByRole("alert")).toHaveTextContent("todas las unidades que quedan")
+    fireEvent.click(screen.getByRole("link", { name: "Ver Teclado compacto" }))
+    expect(screen.getByRole("alert")).toHaveTextContent("agotado")
+    expect(btn("Comprar ahora")).toBeDisabled()
+  })
+  it("avisa si no puede leer los productos, sin borrar el carro, y permite reintentar", async () => {
+    const saved = JSON.stringify({ bag: [line], likes: [] })
+    localStorage.setItem("premium-max.v1", saved)
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 502 }))
+    await show(<Home />)
+    expect(screen.getByRole("alert")).toHaveTextContent("No pudimos cargar los productos.")
+    expect(localStorage.getItem("premium-max.v1")).toBe(saved)
+    click("Reintentar")
+    expect(await screen.findByRole("button", { name: "Abrir carro, 1 producto" })).toBeVisible()
+  })
+  it("avisa cuando todavía no hay productos", async () => {
+    catalog([])
+    await show(<Home />)
+    expect(screen.getByText(/Todavía no hay productos publicados/)).toBeVisible()
+    expect(screen.queryByRole("region", { name: "Producto elegido" })).toBeNull()
+  })
+  it("cambia la cantidad desde la tarjeta sin perder el foco", async () => {
+    await show(<Home />)
     click("Agregar al carro: Mouse inalámbrico")
     expect(btn("Sumar uno: Mouse inalámbrico")).toHaveFocus()
     click("Sumar uno: Mouse inalámbrico")
@@ -170,10 +213,10 @@ describe("Viaje de compra", () => {
     expect(readSession().bag).toEqual([])
     expect(btn("Agregar al carro: Mouse inalámbrico")).toHaveFocus()
   })
-  it("agrega varias unidades desde la ficha y avisa", () => {
+  it("agrega varias unidades desde la ficha y avisa", async () => {
     vi.useFakeTimers()
     try {
-      render(<Home />)
+      await show(<Home />)
       click("Sumar uno")
       click("Sumar uno")
       click("Restar uno")
@@ -190,8 +233,8 @@ describe("Viaje de compra", () => {
       vi.useRealTimers()
     }
   })
-  it("compra ahora, vuelve al carro, suma una sugerencia y elimina", () => {
-    render(<Home />)
+  it("compra ahora, vuelve al carro, suma una sugerencia y elimina", async () => {
+    await show(<Home />)
     click("Comprar ahora")
     expect(dialog().getByText("Crea tu cuenta")).toBeVisible()
     hit("Volver al carro")
@@ -206,7 +249,7 @@ describe("Viaje de compra", () => {
     expect(readSession().bag.map((l) => l.id)).toEqual(["audio-pro", "organizador"])
   })
   it("volver al carro durante el registro no salta al pago", async () => {
-    render(<Home />)
+    await show(<Home />)
     click("Comprar ahora")
     fill(dialog())
     hit("Crear cuenta")
@@ -214,12 +257,12 @@ describe("Viaje de compra", () => {
     expect(await screen.findByText("Ir a pagar", {}, { timeout: 2000 })).toBeVisible()
     expect(dialog().getByText("Tu carro")).toBeVisible()
   })
-  it("lleva la foto al carro y la retira al terminar", () => {
+  it("lleva la foto al carro y la retira al terminar", async () => {
     const trips: { onfinish?: () => void; oncancel?: () => void }[] = []
     const animate = vi.fn(() => trips[trips.push({}) - 1])
     Object.assign(HTMLElement.prototype, { animate })
     try {
-      render(<Home />)
+      await show(<Home />)
       click("Agregar al carro: Mouse inalámbrico")
       click("Agregar al carro: Teclado compacto")
       expect(document.querySelectorAll(".ghost-photo")).toHaveLength(2)
@@ -231,12 +274,12 @@ describe("Viaje de compra", () => {
       Reflect.deleteProperty(HTMLElement.prototype, "animate")
     }
   })
-  it("informa el límite por variante", () => {
+  it("informa el límite por variante", async () => {
     localStorage.setItem(
       "premium-max.v1",
       JSON.stringify({ bag: [{ ...line, quantity: MAX }], likes: [] }),
     )
-    render(<Home />)
+    await show(<Home />)
     expect(btn("Agregar al carro")).toBeDisabled()
     expect(btn("Comprar ahora")).toBeDisabled()
     expect(btn("Sumar uno: Audífonos inalámbricos")).toBeDisabled()
@@ -244,11 +287,11 @@ describe("Viaje de compra", () => {
     click("Negro")
     expect(btn("Agregar al carro")).toBeEnabled()
   })
-  it("tolera el bloqueo de almacenamiento local", () => {
+  it("tolera el bloqueo de almacenamiento local", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error()
     })
-    render(<Home />)
+    await show(<Home />)
     click("Agregar al carro: Mouse inalámbrico")
     expect(btn("Abrir carro, 1 producto")).toBeVisible()
   })
@@ -284,7 +327,7 @@ describe("Viaje de compra", () => {
   })
   it("descarta el estado de retorno sin verificar", async () => {
     history.replaceState(null, "", "/?retorno=1&status=approved")
-    render(<Home />)
+    await show(<Home />)
     expect(await screen.findByText(/No se confirmó/)).toBeVisible()
     hit("Volver a la tienda")
     expect(location.search).toBe("")
