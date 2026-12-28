@@ -228,6 +228,18 @@ export const plan: Story[] = [
     status: "doing",
   },
   {
+    code: "HU-24",
+    sprint: "S3",
+    title: "Medir los anuncios de Meta",
+    story: "Como dueño, quiero saber qué anuncios traen pedidos, para invertir en los que funcionan.",
+    criteria: [
+      "El píxel de la cuenta publicitaria registra visitas, carros y pedidos",
+      "Solo mide si el visitante lo permite",
+    ],
+    priority: "media",
+    status: "doing",
+  },
+  {
     code: "HU-20",
     sprint: "D",
     title: "Pago en línea con Mercado Pago",

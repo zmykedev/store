@@ -13,6 +13,7 @@ import {
 } from "@/lib/store"
 import { blankCustomer, type Customer } from "@/lib/order"
 import { shippingFor } from "@/lib/terms"
+import { trackLines, trackOrder } from "@/lib/pixel"
 import { Dock, fly } from "./cart"
 import { Bag, Leave, Steps } from "./commerce"
 import { Confirmation, Delivery, type Placed } from "./delivery"
@@ -76,10 +77,14 @@ export function useShop() {
   }, [isOpen, panel])
   const close = () => setOpen(false)
   const openBag = () => open("bag")
-  const proceed = () => open("delivery")
+  const proceed = (lines = bag) => {
+    trackLines("InitiateCheckout", lines)
+    open("delivery")
+  }
   const change = <K extends keyof Customer>(key: K, value: Customer[K]) =>
     setCustomer((c) => ({ ...c, [key]: value }))
   const placed = (saved: Placed) => {
+    trackOrder(saved.total)
     setOrder(saved)
     setSession((s) => ({ ...s, bag: [] }))
     open("done")
@@ -96,7 +101,10 @@ export function useShop() {
     }))
   const update = (line: Line, n: number) =>
     setSession((s) => ({ ...s, bag: setQuantity(s.bag, line, n) }))
-  const put = (lines: Line[]) => setSession((s) => ({ ...s, bag: addLines(s.bag, lines) }))
+  const put = (lines: Line[]) => {
+    trackLines("AddToCart", lines)
+    setSession((s) => ({ ...s, bag: addLines(s.bag, lines) }))
+  }
   const add = (lines: Line[], from: Element) => {
     put(lines)
     setAdded(addedTo(bag, addLines(bag, lines), lines))
@@ -166,7 +174,7 @@ export function Purchase({ shop, catalog }: { shop: ReturnType<typeof useShop>; 
         add={(product) => put([defaultLine(product)])}
         close={close}
         catalog={catalog}
-        proceed={proceed}
+        proceed={() => proceed()}
         amounts={amounts}
         terms={terms}
       />

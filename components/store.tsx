@@ -1,15 +1,21 @@
 "use client"
 import { useState } from "react"
-import { byId, products } from "@/lib/store"
+import { addLines, byId, products } from "@/lib/store"
 import { Categories, Detail, Faq, Header, Hero, Products, Sets, Shipping, type Tab } from "./catalog"
 import { Purchase, useShop } from "./shop"
 import { Footer } from "./terms"
+import { AdsConsent } from "./ads"
+import { trackProduct } from "@/lib/pixel"
 export function Store() {
   const shop = useShop()
   const { add, bag, change, customer, likes, openBag, save, update } = shop
   const [tab, setTab] = useState<Tab>("Todo")
   const [query, setQuery] = useState("")
   const [selected, select] = useState(products[0].id)
+  const view = (id: string) => {
+    trackProduct(id)
+    select(id)
+  }
   return (
     <div className="pg">
       <a className="skip" href="#productos">
@@ -34,17 +40,17 @@ export function Store() {
           bag={bag}
           add={add}
           update={update}
-          view={select}
+          view={view}
         />
         <Detail
           product={byId(selected)!}
-          view={select}
+          view={view}
           bag={bag}
           region={customer.region}
           add={add}
           buyNow={(line) => {
             shop.put([line])
-            shop.proceed()
+            shop.proceed(addLines(bag, [line]))
           }}
           openBag={openBag}
         />
@@ -63,6 +69,7 @@ export function Store() {
         <a href="/avance/">Plan del MVP</a>
       </Footer>
       <Purchase shop={shop} />
+      <AdsConsent />
     </div>
   )
 }

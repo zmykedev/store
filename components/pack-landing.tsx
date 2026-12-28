@@ -1,5 +1,5 @@
 "use client"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { byId, canAdd, imageOf, money } from "@/lib/store"
 import {
   FOOT,
@@ -16,6 +16,8 @@ import {
 import { Logo } from "./brand"
 import { CartIcon } from "./cart"
 import { Purchase, useShop } from "./shop"
+import { AdsConsent } from "./ads"
+import { trackProduct } from "@/lib/pixel"
 import { DeliveryFact, Footer, ShippingFact, useTerms } from "./terms"
 import { POLICIES, RETURN_DAYS, deliveryTime } from "@/lib/terms"
 
@@ -248,6 +250,7 @@ export function PackLanding() {
   const [asked, ask] = useState(false)
   const [full, setFull] = useState(false)
   const picker = useRef<HTMLDivElement>(null)
+  useEffect(() => trackProduct(PACK_ID), [])
   const pick = (pair: number, size: string) => {
     setSizes((old) => old.map((was, i) => (i === pair ? size : was)))
     setFull(false)
@@ -427,6 +430,7 @@ export function PackLanding() {
         <a href="/">Ir a la tienda</a>
       </Footer>
       <Purchase shop={shop} catalog="/#productos" />
+      <AdsConsent />
     </div>
   )
 }

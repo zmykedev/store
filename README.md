@@ -56,9 +56,12 @@ Al arrancar, `npm run start` aplica las migraciones pendientes de `migrations/`.
 ## Seguridad
 - `scripts/server.mjs` agrega los encabezados de seguridad a todas las respuestas y limita las peticiones a `/api/` por visitante: 120 por minuto, 10 intentos de ingreso cada 15 minutos y 20 pedidos cada 15 minutos. La cuenta vive en memoria y se reinicia con el servidor. `/api/health` queda fuera del límite.
 - En Render, el visitante se reconoce por `CF-Connecting-IP`; `X-Forwarded-For` se puede falsificar.
-- `worker/policy.ts` define la política de contenido (CSP) de cada página y autoriza sus scripts por huella. Un servicio externo, como un píxel de anuncios o un video, no carga hasta agregar su dominio ahí.
+- `worker/policy.ts` define la política de contenido (CSP) de cada página y autoriza sus scripts por huella. Un servicio externo, como un video, no carga hasta agregar su dominio ahí.
 - Los permisos se revisan en el servidor, en `worker/`, nunca solo en la página.
 - CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica. Dependabot propone actualizaciones cada semana.
+
+## Píxel de Meta
+Se activa al escribir su número en `metaPixel`, en `lib/features.ts`. Vacío, no carga nada. Con número, la portada y la landing piden permiso y solo miden si el visitante acepta; la respuesta se cambia en `/politicas/#privacidad`. `lib/pixel.ts` envía `PageView`, `ViewContent`, `AddToCart`, `InitiateCheckout` y `Lead` (pedido guardado, aún sin pagar), sin datos personales.
 
 ## Base de datos y administración
 `migrations/` define las tablas de productos, proveedores, pedidos y sesiones en PostgreSQL. Cada archivo se aplica una sola vez; uno ya aplicado no se edita, se agrega otro. La tienda todavía muestra `lib/demo-catalog.ts`: el catálogo pasará a la base en la etapa siguiente.

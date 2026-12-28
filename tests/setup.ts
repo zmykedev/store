@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest"
 import { afterEach, beforeEach, vi } from "vitest"
 import { cleanup } from "@testing-library/react"
 import { forgetTerms } from "@/components/terms"
+import { forgetPixel } from "@/lib/pixel"
 if (typeof window !== "undefined") {
   class Resize {
     observe() {}
@@ -26,6 +27,7 @@ if (typeof window !== "undefined") {
   afterEach(() => {
     cleanup()
     forgetTerms()
+    forgetPixel()
     vi.unstubAllGlobals()
   })
 }

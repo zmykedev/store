@@ -1,5 +1,6 @@
 import { api, type Bindings } from "./api"
 import { policyOf } from "./policy"
+import { hasPixel } from "../lib/pixel"
 import home from "../out/index.html?raw"
 import board from "../out/avance/index.html?raw"
 import admin from "../out/admin/index.html?raw"
@@ -27,7 +28,7 @@ export default {
       status: html ? 200 : 404,
       headers: {
         "Content-Type": "text/html;charset=utf-8",
-        "Content-Security-Policy": await policyOf(body),
+        "Content-Security-Policy": await policyOf(body, hasPixel() && (html === home || html === pack)),
         "Cache-Control": "private, no-cache",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
