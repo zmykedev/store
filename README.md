@@ -37,7 +37,7 @@ El checkout está en modo de demostración, sin cobro ni pedido real. El código
 
 - Variables `ADMIN_EMAIL` y `ADMIN_PASSWORD`: acceso a `/admin/`. La contraseña necesita al menos 12 caracteres; cambiarla cierra todas las sesiones. Se escriben sin comillas: Render las tomaría como parte del valor.
 
-`npm run start` no crea tablas. Para crearlas o actualizarlas, ejecuta `npm run migrate` con la misma `DATABASE_URL`. En un servicio gratuito, que no tiene consola, el start command puede ser `npm run migrate && npm run start`; en uno de pago, `npm run migrate` va como pre-deploy command.
+Al arrancar, `npm run start` aplica las migraciones pendientes de `migrations/`. Si fallan, la tienda sigue en línea y el motivo queda en el registro. `npm run migrate` las aplica por separado con la misma `DATABASE_URL`.
 
 ## Base de datos y administración
 `migrations/` define las tablas de productos, proveedores, pedidos y sesiones en PostgreSQL. Cada archivo se aplica una sola vez; uno ya aplicado no se edita, se agrega otro. La tienda todavía muestra `lib/demo-catalog.ts`: el catálogo pasará a la base en la etapa siguiente.
