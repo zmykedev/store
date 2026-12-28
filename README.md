@@ -34,6 +34,14 @@ En `/admin/` se ven los pedidos y se cambia su estado. Confirmar descuenta el st
 
 La tabla `sandbox_orders` quedó del pago de prueba anterior y ya no se usa. Mercado Pago es la HU-20.
 
+## Condiciones de la tienda
+WhatsApp, datos del vendedor, envío, devoluciones y cuenta bancaria se escriben en `/admin/`, en «Datos de la tienda», y se guardan en la tabla `store_settings`. No van en el código, porque el repositorio es público.
+
+- `GET /api/tienda` publica todo menos la cuenta bancaria, que solo lee la administración.
+- Mientras falte un dato, la tienda y `/politicas/` dicen que se publicará, en vez de prometerlo.
+- `lib/terms.ts` calcula el envío (`shippingFor`) y guarda el horario, los 10 días de devolución y los 6 meses de garantía.
+- El texto de las políticas está en `components/policies.tsx`.
+
 ## Servidor en Render
 `npm run start` sirve la tienda compilada y la API en un mismo servicio web de Node.
 - Build command: `npm install && npm run build`

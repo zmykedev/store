@@ -4,9 +4,7 @@ import { Logo } from "./brand"
 import { CartIcon, Stepper } from "./cart"
 import { features } from "@/lib/features"
 import {
-  FREE_FROM,
   MAX,
-  SHIPPING,
   byId,
   canAdd,
   categories,
@@ -26,6 +24,8 @@ import {
   type Product,
   type Sort,
 } from "@/lib/store"
+import { POLICIES, RETURN_DAYS, deliveryTime, shippingFor } from "@/lib/terms"
+import { ShippingFact, useTerms } from "./terms"
 const Viewer = lazy(() => import("./three/viewer"))
 export type Tab = Category | "Favoritos"
 const tabs: Tab[] = [...categories, "Favoritos"]
@@ -375,15 +375,10 @@ function Sheet({ product: p, bag, region, add, buyNow, openBag }: Buy & { produc
         </button>
       )}
       <div className="facts">
-        <p>
-          <b>
-            Envío a {region || "todo Chile"}: {money(SHIPPING)}
-          </b>
-          Gratis en compras desde {money(FREE_FROM)}.
-        </p>
+        <ShippingFact region={region} />
         <p>
           <b>Cambios y devoluciones</b>
-          La política se publicará antes de abrir las ventas.
+          Tienes {RETURN_DAYS} días desde que lo recibes. <a href={POLICIES}>Ver políticas</a>
         </p>
       </div>
     </div>
@@ -522,10 +517,28 @@ export function RegionOptions() {
   )
 }
 export function Shipping({ region, choose }: { region: string; choose: (region: string) => void }) {
+  const shipping = useTerms()?.shipping
+  if (!shipping)
+    return (
+      <section id="envio" className="w sec env">
+        <h2>Envíos a todo Chile.</h2>
+        <p>Publicaremos el costo y el plazo antes de abrir las ventas.</p>
+      </section>
+    )
+  const varies = Object.values(shipping.regions).some((price) => price !== shipping.price)
+  // Sin subtotal: el costo antes de aplicar el envío gratis.
+  const cost = shippingFor(-1, region, { shipping })!
   return (
     <section id="envio" className="w sec env">
-      <h2>El envío cuesta {money(SHIPPING)} a todo Chile.</h2>
-      <p>Es gratis en compras desde {money(FREE_FROM)}.</p>
+      <h2>
+        {varies && !region
+          ? "Elige tu región para ver el envío."
+          : `El envío cuesta ${money(cost)} a ${region || "todo Chile"}.`}
+      </h2>
+      <p>
+        {shipping.freeFrom !== null && `Es gratis en compras desde ${money(shipping.freeFrom)}. `}
+        Llega en un plazo de {deliveryTime(shipping)}.
+      </p>
       <label className="fld">
         <span>¿A qué región enviamos?</span>
         <select value={region} onChange={(e) => choose(e.target.value)}>
@@ -533,7 +546,7 @@ export function Shipping({ region, choose }: { region: string; choose: (region: 
         </select>
       </label>
       <p className="note" role="status">
-        {region ? "Región elegida: " + region + "." : "Vale para Santiago y para todas las regiones."}
+        {region ? "Región elegida: " + region + "." : "Vale para todas las comunas de la región."}
       </p>
     </section>
   )
@@ -545,27 +558,23 @@ export function Faq() {
       <div>
         <details open>
           <summary>¿Puedo cambiar un producto?</summary>
-          <p>La política de cambios y devoluciones se publicará antes de abrir las ventas.</p>
+          <p>
+            Tienes {RETURN_DAYS} días desde que lo recibes para devolverlo.{" "}
+            <a href={POLICIES + "#devoluciones"}>Ver cómo se hace</a>
+          </p>
         </details>
         <details>
           <summary>¿Los precios son reales?</summary>
           <p>No todavía. Es un catálogo de demostración, con imágenes y precios ilustrativos.</p>
         </details>
         <details>
-          <summary>¿Ya hacen envíos?</summary>
-          <p>Todavía no se realizan despachos.</p>
+          <summary>¿Cómo compro?</summary>
+          <p>
+            Agrega productos al carro, escribe tus datos de entrega y envía el pedido por WhatsApp. Pagas
+            por transferencia cuando la tienda lo confirma. No necesitas una cuenta.
+          </p>
         </details>
       </div>
     </section>
-  )
-}
-export function Footer() {
-  return (
-    <footer className="w foot">
-      <span>Premium Store Max © 2026, Santiago, Chile</span>
-      <a href="#registro">Registrarse</a>
-      <a href="#envio">Envío</a>
-      <a href="/avance/">Plan del MVP</a>
-    </footer>
   )
 }

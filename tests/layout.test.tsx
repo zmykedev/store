@@ -15,6 +15,7 @@ it("sirve las rutas y responde 404 a lo que no existe", async () => {
   expect(await (await page("/admin/")).text()).toBe("admin")
   expect(await (await page("/pack-3-zapatillas-de-agua-unisex/")).text()).toBe("pack")
   expect(await (await page("/pack-3-zapatillas-de-agua-unisex")).text()).toBe("pack")
+  expect(await (await page("/politicas/")).text()).toBe("policies")
   expect((await page("/desconocida")).status).toBe(404)
   expect((await page("/api/checkout")).status).toBe(404)
 })

@@ -8,9 +8,13 @@ function answers(...list: [number, unknown?][]) {
     if (!status) throw new TypeError("sin conexión")
     return Response.json(data, { status })
   })
-  // La lista de pedidos se prueba aparte: aquí responde vacía, sin contar como petición.
+  // Los pedidos y los datos de la tienda se prueban aparte: aquí no cuentan como petición.
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
-    url.startsWith("/api/admin/orders") ? Response.json({ orders: [], more: false }) : mock(url, init),
+    url.startsWith("/api/admin/orders")
+      ? Response.json({ orders: [], more: false })
+      : url === "/api/admin/settings"
+        ? Response.json({}, { status: 500 })
+        : mock(url, init),
   )
   return mock
 }

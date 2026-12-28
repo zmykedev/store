@@ -162,7 +162,7 @@ export const plan: Story[] = [
     story: "Como cliente, quiero saber cuánto cuesta el envío a mi comuna, para decidir antes de pedir.",
     criteria: ["Zonas y costos reales definidos", "El total del pedido incluye el envío"],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-15",
@@ -171,7 +171,7 @@ export const plan: Story[] = [
     story: "Como cliente, quiero recibir los datos para transferir, para pagar mi pedido confirmado.",
     criteria: ["Los datos bancarios se envían por WhatsApp y no se publican en la tienda"],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-16",
@@ -186,7 +186,7 @@ export const plan: Story[] = [
       "Revisadas según la ley chilena",
     ],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-17",
@@ -225,7 +225,7 @@ export const plan: Story[] = [
       "Muestra el horario: lunes a viernes, de 10:00 a 19:00",
     ],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-20",

@@ -2070,3 +2070,117 @@ progress::-moz-progress-bar {
   height: 50px;
   border-radius: var(--r);
 }
+
+/* Políticas, datos de la tienda y contacto por WhatsApp */
+.pol {
+  max-width: 820px;
+  padding-top: 40px;
+  overflow-wrap: anywhere;
+}
+.pol h1 {
+  font-size: clamp(38px, 6vw, 56px);
+}
+.pol nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 24px;
+}
+.pol nav a {
+  padding: 10px 0;
+}
+.pol section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 56px;
+}
+.pol h2 {
+  font-size: 32px;
+}
+.pol h3 {
+  margin-top: 8px;
+  font-size: 19px;
+}
+.pol :is(ul, ol) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 22px;
+}
+.pol ul {
+  list-style: disc;
+}
+.pol ol {
+  list-style: decimal;
+}
+.pending,
+.tag {
+  padding: 14px 16px;
+  border-radius: var(--r);
+  background: var(--soft);
+}
+.foot small {
+  display: block;
+  color: var(--mut);
+  font-size: 15px;
+}
+.set {
+  border-bottom: 1px solid var(--line);
+}
+.set > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.set > summary span {
+  color: var(--mut);
+  font-size: 15px;
+  font-weight: 400;
+}
+.set > .form {
+  padding: 8px 0 28px;
+}
+.set details .form {
+  padding-top: 14px;
+}
+.wsp {
+  position: fixed;
+  bottom: 28px;
+  left: 28px;
+  z-index: 29;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  line-height: 1.25;
+  text-decoration: none;
+}
+.wsp b,
+.wsp span span {
+  display: block;
+}
+.wsp span span {
+  color: var(--mut);
+  font-size: 14px;
+}
+@media (max-width: 800px) {
+  .wsp {
+    bottom: 86px;
+    left: 12px;
+    min-height: 52px;
+    padding: 6px 14px;
+  }
+  /* Deja a la vista el final de la página, sobre el carro y el botón de WhatsApp */
+  .foot {
+    padding-bottom: 170px;
+  }
+}

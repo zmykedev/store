@@ -43,7 +43,7 @@ export function shippingFor(subtotal: number, region: string, { shipping }: Pick
 export const deliveryTime = ({ minDays, maxDays }: ShippingTerms) =>
   minDays === maxDays
     ? `${maxDays} ${maxDays === 1 ? "día hábil" : "días hábiles"}`
-    : `entre ${minDays} y ${maxDays} días hábiles`
+    : `${minDays} a ${maxDays} días hábiles`
 export const whatsappLink = (number: string, text = "") =>
   "https://wa.me/" + number + (text ? "?text=" + encodeURIComponent(text) : "")
 /** 56912345678 se lee como +56 9 1234 5678. */
