@@ -1,32 +1,49 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { choice, choose, hasPixel, start, type Choice } from "@/lib/pixel"
 import { POLICIES } from "@/lib/terms"
 
-/** Pide permiso para medir los anuncios. Sin píxel configurado, no aparece. */
+/** Aviso de cookies: pide permiso antes de cargar el píxel. Sin píxel configurado, no aparece. */
 export function AdsConsent() {
   const [asking, ask] = useState(false)
+  const card = useRef<HTMLElement>(null)
   useEffect(() => {
     start()
     ask(hasPixel() && !choice())
   }, [])
+  // En pantallas angostas ocupa el borde inferior: el carro y WhatsApp suben lo que mida.
+  useEffect(() => {
+    if (!asking) return
+    const page = document.documentElement.style
+    const observer = new ResizeObserver(() =>
+      page.setProperty("--aviso", card.current!.offsetHeight + "px"),
+    )
+    observer.observe(card.current!)
+    return () => {
+      observer.disconnect()
+      page.removeProperty("--aviso")
+    }
+  }, [asking])
   if (!asking) return null
   const answer = (value: Choice) => {
     choose(value)
     ask(false)
   }
   return (
-    <section className="consent" aria-label="Medición de anuncios">
-      <p>
-        ¿Nos dejas medir qué anuncios funcionan? Meta sabrá qué productos ves y pides, pero no tu nombre,
-        teléfono ni dirección. <a href={POLICIES + "#privacidad"}>Privacidad</a>
-      </p>
+    <section className="consent" ref={card} aria-labelledby="aviso-cookies">
       <div>
+        <h2 id="aviso-cookies">Usamos cookies</h2>
+        <p>
+          Con tu permiso, usamos cookies de terceros para medir nuestros anuncios y mostrarte otros según
+          lo que ves. <a href={POLICIES + "#privacidad"}>Más información</a>
+        </p>
+      </div>
+      <div className="consent-answers">
         <button type="button" className="press" onClick={() => answer("no")}>
-          No permitir
+          Rechazar
         </button>
         <button type="button" className="press" onClick={() => answer("si")}>
-          Permitir
+          Aceptar
         </button>
       </div>
     </section>
@@ -40,13 +57,13 @@ export function AdsPrivacy() {
   const next: Choice = answer === "si" ? "no" : "si"
   return (
     <>
-      <h3>Medición de anuncios</h3>
+      <h3>Cookies de anuncios</h3>
       <p>
-        Si lo permites, el píxel de Meta (Facebook e Instagram) usa cookies y le informa qué páginas y
+        Si las aceptas, el píxel de Meta (Facebook e Instagram) usa cookies y le informa qué páginas y
         productos ves, y el monto de tu pedido. Sirve para saber qué anuncios funcionan y mostrarte
         otros. No le enviamos tu nombre, teléfono ni dirección.
       </p>
-      <p role="status">{answer === "si" ? "Ahora está permitida." : "Ahora no está permitida."}</p>
+      <p role="status">{answer === "si" ? "Ahora están aceptadas." : "Ahora no están aceptadas."}</p>
       <button
         type="button"
         className="lnk"
@@ -55,7 +72,7 @@ export function AdsPrivacy() {
           setAnswer(next)
         }}
       >
-        {answer === "si" ? "Dejar de permitirla" : "Permitirla"}
+        {answer === "si" ? "Rechazar cookies" : "Aceptar cookies"}
       </button>
     </>
   )
