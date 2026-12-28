@@ -31,7 +31,7 @@ afterEach(() => {
 it("sin número de píxel no pregunta ni carga nada", async () => {
   features.metaPixel = ""
   await show(<Pack />)
-  expect(screen.queryByRole("region", { name: "¿Aceptas cookies de anuncios?" })).toBeNull()
+  expect(screen.queryByRole("region", { name: "Usamos cookies" })).toBeNull()
   trackOrder(1000)
   expect(script()).toBeNull()
 })
@@ -44,7 +44,7 @@ it("no carga nada hasta tener permiso, y entonces envía lo pendiente", async ()
   expect(sent()[1]).toEqual(["init", ID])
   expect(events()).toEqual(["PageView", "ViewContent"])
   expect(sent().at(-1)![2]).toMatchObject({ content_ids: [PACK_ID], currency: "CLP" })
-  expect(screen.queryByRole("region", { name: "¿Aceptas cookies de anuncios?" })).toBeNull()
+  expect(screen.queryByRole("region", { name: "Usamos cookies" })).toBeNull()
 })
 it("si no lo permite, no mide ni vuelve a preguntar", async () => {
   const first = await show(<Home />)
@@ -52,7 +52,7 @@ it("si no lo permite, no mide ni vuelve a preguntar", async () => {
   click("Agregar al carro: Audífonos inalámbricos")
   first.unmount()
   await show(<Home />)
-  expect(screen.queryByRole("region", { name: "¿Aceptas cookies de anuncios?" })).toBeNull()
+  expect(screen.queryByRole("region", { name: "Usamos cookies" })).toBeNull()
   expect(window.fbq).toBeUndefined()
   expect(script()).toBeNull()
 })

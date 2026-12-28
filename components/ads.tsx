@@ -32,10 +32,10 @@ export function AdsConsent() {
   return (
     <section className="consent" ref={card} aria-labelledby="aviso-cookies">
       <div>
-        <h2 id="aviso-cookies">¿Aceptas cookies de anuncios?</h2>
+        <h2 id="aviso-cookies">Usamos cookies</h2>
         <p>
-          Meta sabrá qué productos ves y pides, para medir nuestros anuncios y mostrarte otros. No recibe
-          tu nombre, teléfono ni dirección. <a href={POLICIES + "#privacidad"}>Ver detalles</a>
+          Con tu permiso, usamos cookies de terceros para medir nuestros anuncios y mostrarte otros según
+          lo que ves. <a href={POLICIES + "#privacidad"}>Más información</a>
         </p>
       </div>
       <div className="consent-answers">
