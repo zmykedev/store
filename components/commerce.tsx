@@ -193,6 +193,9 @@ export function Checkout({
         body: JSON.stringify({ items: bag }),
         signal: controller.signal,
       })
+      if (controller.signal.aborted) return
+      // Sin el Worker (p. ej. solo páginas estáticas en Netlify) no hay cobro posible: termina la demostración.
+      if (response.status === 404) return done()
       const data = await response.json()
       if (controller.signal.aborted) return
       if (response.ok && data.preview) return done()

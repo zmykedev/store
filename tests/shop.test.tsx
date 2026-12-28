@@ -169,6 +169,14 @@ describe("Viaje de compra", () => {
     expect(await screen.findByRole("alert")).toBeVisible()
     expect(done).not.toHaveBeenCalled()
   })
+  it("termina la demostración si el servidor de la tienda no está publicado", async () => {
+    const done = vi.fn()
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("<html></html>", { status: 404 }))
+    render(<Checkout bag={[line]} region="Maule" mail="ana@correo.cl" done={done} />)
+    click("Confirmar compra de ejemplo")
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
   it("descarta el resultado del pago si se cierra el panel antes", async () => {
     const done = vi.fn()
     let answer = (_: Response) => {}
