@@ -7,11 +7,15 @@ import {
   imageOf,
   lineKey,
   money,
+  plural,
   subtotal,
+  suggest,
   total,
+  units,
   type Account,
   type AccountErrors,
   type Line,
+  type Product,
 } from "@/lib/store"
 import { RegionOptions } from "./catalog"
 
@@ -94,18 +98,44 @@ export function Register({ user, ...form }: FormProps & { user: string }) {
     </section>
   )
 }
+export function Steps({ now, registered }: { now: string; registered: boolean }) {
+  return (
+    <ol className="steps">
+      {["Carro", "Registro", "Pago"]
+        .filter((name) => name !== "Registro" || !registered)
+        .map((name) => (
+          <li className="st" key={name} aria-current={name === now ? "step" : undefined}>
+            {name}
+          </li>
+        ))}
+    </ol>
+  )
+}
 export function Bag({
   bag,
   update,
+  add,
+  close,
   proceed,
   registered,
 }: {
   bag: Line[]
   update: (line: Line, n: number) => void
+  add: (product: Product) => void
+  close: () => void
   proceed: () => void
   registered: boolean
 }) {
-  if (!bag.length) return <p>Tu carrito está vacío. Agrega un producto y vuelve para comprar.</p>
+  if (!bag.length)
+    return (
+      <div className="pcol">
+        <p>Tu carro está vacío. Elige un producto y toca “Agregar al carro”.</p>
+        <button type="button" className="go press" onClick={close}>
+          Ver productos
+        </button>
+      </div>
+    )
+  const ideas = suggest(bag)
   const sub = subtotal(bag)
   const cost = delivery(bag)
   return (
@@ -119,6 +149,14 @@ export function Bag({
               <b>{product.name}</b>
               <span>{line.size}</span>
               <b>{money(line.quantity * product.price)}</b>
+              <button
+                type="button"
+                className="lnk"
+                aria-label={"Eliminar del carro: " + product.name + ", " + line.size}
+                onClick={() => update(line, 0)}
+              >
+                Eliminar
+              </button>
             </div>
             <div className="qty">
               <button
@@ -143,12 +181,37 @@ export function Bag({
       })}
       <div>
         <p className="mis">
-          {cost ? "Te faltan " + money(FREE_FROM - sub) + " para el envío gratis." : "Tu envío es gratis."}
+          {cost
+            ? "Te faltan " + money(FREE_FROM - sub) + " para el envío gratis."
+            : "Tu envío es gratis."}
         </p>
         <div className="meter">
           <i style={{ transform: "scaleX(" + Math.min(1, sub / FREE_FROM) + ")" }} />
         </div>
       </div>
+      {ideas.length > 0 && (
+        <div className="sugs">
+          <b>Puedes sumar</b>
+          {ideas.map(({ product, free }) => (
+            <div className="sug" key={product.id}>
+              <img src={imageOf(product)} alt="" />
+              <div className="lname">
+                <b>{product.name}</b>
+                <span>{money(product.price)}</span>
+                {free && <span className="tip">Con este, el envío es gratis</span>}
+              </div>
+              <button
+                type="button"
+                className="plus press"
+                aria-label={"Sumar al carro: " + product.name}
+                onClick={() => add(product)}
+              >
+                Agregar
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="sum">
         <span>Subtotal</span>
         <span>{money(sub)}</span>
@@ -157,13 +220,15 @@ export function Bag({
         <span>Envío</span>
         <span>{cost ? money(cost) : "Gratis"}</span>
       </div>
-      <div className="sum tot">
-        <span>Total</span>
-        <span>{money(total(bag))}</span>
+      <div className="end">
+        <div className="sum tot">
+          <span>Total</span>
+          <span>{money(total(bag))}</span>
+        </div>
+        <button type="button" className="go press" onClick={proceed}>
+          {registered ? "Ir a pagar" : "Continuar con la compra"}
+        </button>
       </div>
-      <button type="button" className="go press" onClick={proceed}>
-        {registered ? "Ir a pagar" : "Registrarse y comprar"}
-      </button>
     </div>
   )
 }
@@ -208,6 +273,10 @@ export function Checkout({
   return (
     <div className="pcol">
       <div className="sum">
+        <span>Compra</span>
+        <span>{plural(units(bag))}</span>
+      </div>
+      <div className="sum">
         <span>Envío a</span>
         <span>{region}</span>
       </div>
@@ -241,7 +310,7 @@ export function PaymentResult({ back }: { back: () => void }) {
     const params = new URLSearchParams(location.search)
     const id = params.get("payment_id")
     if (!id || !/^\d+$/.test(id)) {
-      set("No se confirmó un pago. Tu carrito sigue guardado.")
+      set("No se confirmó un pago. Tu carro sigue guardado.")
       return
     }
     fetch("/api/payment?id=" + id + "&ref=" + encodeURIComponent(params.get("ref") || ""))
