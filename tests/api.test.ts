@@ -3,12 +3,10 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite"
 import { readFileSync, readdirSync } from "node:fs"
 import { createHmac } from "node:crypto"
 import { api, preference, type Bindings } from "@/worker/api"
-import { plan } from "@/lib/tasks"
 import { beforeEach, afterEach, expect, it, vi } from "vitest"
 let db: DatabaseSync, env: Bindings
 const origin = "https://tienda.example"
 const items = [{ id: "audio-pro", size: "Grafito", quantity: 1 }]
-const task = { id: "custom-123", label: "Probar", phase: "Mis tareas", status: "doing" }
 beforeEach(() => {
   db = new DatabaseSync(":memory:")
   for (const name of readdirSync("drizzle")
@@ -48,26 +46,14 @@ const send = (path: string, method = "GET", data?: unknown, headers: Record<stri
     env,
   )
 it("requiere usuario, contexto de origen y JSON válido", async () => {
-  expect((await send("tasks", "GET", undefined, { "oai-authenticated-user-id": "" })).status).toBe(401)
-  expect((await send("tasks", "PATCH")).status).toBe(405)
-  expect((await send("tasks", "PUT", task, { origin: "https://otra.example" })).status).toBe(403)
-  expect((await send("tasks", "PUT", task, { "Content-Type": "text/plain" })).status).toBe(415)
-  expect((await send("tasks", "PUT", "a".repeat(8001))).status).toBe(413)
-  expect((await send("tasks", "PUT", "bad")).status).toBe(400)
-  expect((await send("tasks", "PUT", { ...task, status: "other" })).status).toBe(400)
-  expect((await send("tasks", "DELETE", plan[0])).status).toBe(405)
-})
-it("guarda cambios idempotentes, separa cuentas y elimina tareas personales", async () => {
-  expect(await (await send("tasks")).json()).toEqual([])
-  expect((await send("tasks", "PUT", task)).status).toBe(200)
-  const update = { ...task, status: "done" }
-  expect((await send("tasks", "PUT", update)).status).toBe(200)
-  expect(await (await send("tasks")).json()).toEqual([update])
-  expect(
-    await (await send("tasks", "GET", undefined, { "oai-authenticated-user-id": "second" })).json(),
-  ).toEqual([])
-  expect((await send("tasks", "DELETE", update)).status).toBe(200)
-  expect(await (await send("tasks")).json()).toEqual([])
+  const data = { items }
+  expect((await send("checkout", "POST", data, { "oai-authenticated-user-id": "" })).status).toBe(401)
+  expect((await send("checkout")).status).toBe(405)
+  expect((await send("tasks")).status).toBe(404)
+  expect((await send("checkout", "POST", data, { origin: "https://otra.example" })).status).toBe(403)
+  expect((await send("checkout", "POST", data, { "Content-Type": "text/plain" })).status).toBe(415)
+  expect((await send("checkout", "POST", "a".repeat(8001))).status).toBe(413)
+  expect((await send("checkout", "POST", "bad")).status).toBe(400)
 })
 it("sin credenciales no realiza ninguna petición externa", async () => {
   const fetch = vi.spyOn(globalThis, "fetch")

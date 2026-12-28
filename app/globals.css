@@ -1090,14 +1090,8 @@ a.go:hover {
   width: min(900px, 90vw);
   margin: clamp(40px, 6vw, 95px) auto 90px;
 }
-.board .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-}
 .board h1 {
-  margin: 24px 0 40px;
+  margin: 0 0 14px;
   font-size: clamp(44px, 7vw, 72px);
 }
 .board h2 {
@@ -1130,66 +1124,26 @@ progress::-webkit-progress-value {
 progress::-moz-progress-bar {
   background: var(--ink);
 }
-.quality {
-  margin-top: 20px;
-  padding: 16px 18px;
-  border-radius: var(--r);
-  background: var(--soft);
-  font-size: 16px;
+.lead {
+  margin-bottom: 32px;
+  font-size: 19px;
 }
-.quality summary {
+.board-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-weight: 600;
-}
-.quality[open] summary svg {
-  transform: rotate(180deg);
-}
-.quality p {
-  margin-block: 12px;
-}
-.quality dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  flex-wrap: wrap;
   gap: 12px;
+  margin: 12px 0 16px;
 }
-.quality dd {
-  font-weight: 700;
-}
-.todo-form {
-  display: flex;
+.board-actions button {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin: 28px 0 45px;
-}
-.todo-form input {
-  width: 100%;
-  min-width: 0;
-  height: 52px;
-  padding: 0 14px;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--r);
-}
-.action[data-slot] {
-  min-height: 52px;
-  padding: 0 18px;
-  gap: 10px;
-  border-radius: var(--r);
-  background: var(--lime);
-  color: var(--ink);
-  font-size: 17px;
-  font-weight: 600;
-}
-.action[data-slot]:hover {
-  background: #c5e94b;
+  justify-content: center;
+  gap: 8px;
 }
 .board section {
   margin-top: 40px;
 }
-.phase-title,
-.task-row {
+.phase-title {
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -1199,20 +1153,105 @@ progress::-moz-progress-bar {
   padding-bottom: 15px;
   border-bottom: 2px solid;
 }
-.task-row {
-  align-items: center;
-  padding: 14px 0;
+.phase-title p {
+  margin-top: 6px;
+  color: var(--mut);
+}
+.phase-title b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
-.task-row span {
+.hu summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  list-style: none;
+}
+.hu summary::-webkit-details-marker {
+  display: none;
+}
+.hu summary svg {
+  transition: transform 160ms var(--out);
+}
+.hu details:not([open]) summary svg {
+  transform: rotate(-90deg);
+}
+.hu-code {
+  flex: none;
+  color: var(--mut);
+  font-size: 15px;
+}
+.hu-title {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.hu-priority {
+  flex: none;
+  color: var(--mut);
+  font-size: 15px;
+}
+.hu-priority.alta {
+  color: var(--ink);
+  font-weight: 600;
+}
+.hu-body {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 14px 30px;
   overflow-wrap: anywhere;
 }
-.task-row .icon {
+.hu-body p {
+  max-width: 62ch;
+}
+.hu-body h4 {
+  font-weight: 600;
+}
+.hu-body ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.hu-actions {
+  display: flex;
+  gap: 20px;
+}
+.hu-actions button,
+.add-here {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.add-here {
+  margin-top: 6px;
+}
+.fld textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  background: #fff;
+  font-weight: 400;
+  resize: vertical;
+}
+.pair {
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  grid-template-columns: 3fr 2fr;
+  gap: 12px;
+}
+.quality {
+  margin-top: 48px;
 }
 .task-status {
   position: relative;
@@ -1239,12 +1278,27 @@ progress::-moz-progress-bar {
   pointer-events: none;
   transform: translateY(-50%);
 }
-@media (max-width: 500px) {
-  .todo-form {
-    flex-wrap: wrap;
+@media (max-width: 600px) {
+  .hu {
+    gap: 8px;
   }
-  .todo-form .action[data-slot] {
+  .hu summary {
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    padding: 6px 0;
+  }
+  .hu-title {
+    flex-basis: 100%;
+    order: 1;
+  }
+  .hu-body {
+    padding-left: 0;
+  }
+  .board-actions button {
     width: 100%;
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {
