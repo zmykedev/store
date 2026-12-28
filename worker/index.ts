@@ -1,4 +1,5 @@
 import { api, type Bindings } from "./api"
+import { policyOf } from "./policy"
 import home from "../out/index.html?raw"
 import board from "../out/avance/index.html?raw"
 import admin from "../out/admin/index.html?raw"
@@ -18,10 +19,12 @@ export default {
     const { pathname } = new URL(request.url)
     if (pathname.startsWith("/api/")) return api(request, env)
     const html = pages.get(pathname)
-    return new Response(html ?? missing, {
+    const body = html ?? missing
+    return new Response(body, {
       status: html ? 200 : 404,
       headers: {
         "Content-Type": "text/html;charset=utf-8",
+        "Content-Security-Policy": await policyOf(body),
         "Cache-Control": "private, no-cache",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",

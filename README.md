@@ -39,6 +39,13 @@ El checkout está en modo de demostración, sin cobro ni pedido real. El código
 
 Al arrancar, `npm run start` aplica las migraciones pendientes de `migrations/`. Si fallan, la tienda sigue en línea y el motivo queda en el registro. `npm run migrate` las aplica por separado con la misma `DATABASE_URL`.
 
+## Seguridad
+- `scripts/server.mjs` agrega los encabezados de seguridad a todas las respuestas y limita las peticiones a `/api/` por visitante: 120 por minuto y 10 intentos de ingreso cada 15 minutos. La cuenta vive en memoria y se reinicia con el servidor. `/api/health` queda fuera del límite.
+- En Render, el visitante se reconoce por `CF-Connecting-IP`; `X-Forwarded-For` se puede falsificar.
+- `worker/policy.ts` define la política de contenido (CSP) de cada página y autoriza sus scripts por huella. Un servicio externo, como un píxel de anuncios o un video, no carga hasta agregar su dominio ahí.
+- Los permisos se revisan en el servidor, en `worker/`, nunca solo en la página.
+- CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica. Dependabot propone actualizaciones cada semana.
+
 ## Base de datos y administración
 `migrations/` define las tablas de productos, proveedores, pedidos y sesiones en PostgreSQL. Cada archivo se aplica una sola vez; uno ya aplicado no se edita, se agrega otro. La tienda todavía muestra `lib/demo-catalog.ts`: el catálogo pasará a la base en la etapa siguiente.
 

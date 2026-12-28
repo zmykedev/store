@@ -1,6 +1,8 @@
 import type { Bindings } from "./api"
 const DAYS = 7
-const MAX_FAILURES = 50
+// Respaldo para todos los visitantes juntos. Un número bajo permitiría a cualquiera dejar fuera al dueño;
+// el límite por visitante está en scripts/server.mjs.
+const MAX_FAILURES = 200
 const reply = (value: unknown, status = 200, cookie?: string) =>
   Response.json(value, {
     status,
