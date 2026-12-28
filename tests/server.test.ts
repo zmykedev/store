@@ -30,6 +30,16 @@ it("ignora la identidad que envía el visitante y usa su propia cookie", async (
   await fetch(base + "/", { headers })
   expect(seen[2]).toBeNull()
 })
+it("conserva las cookies que envía la API junto a la del comprador", async () => {
+  const headers = new Headers([
+    ["set-cookie", "admin=1; HttpOnly"],
+    ["set-cookie", "otra=2"],
+  ])
+  const base = await start(() => new Response("ok", { headers }))
+  const cookies = (await fetch(base + "/api/x")).headers.getSetCookie()
+  expect(cookies).toHaveLength(3)
+  expect(cookies.slice(0, 2)).toEqual(["admin=1; HttpOnly", "otra=2"])
+})
 it("acepta la compra de ejemplo detrás del proxy HTTPS y rechaza otros orígenes", async () => {
   const base = await start((request: Request, env: Bindings) => api(request, env))
   const send = (origin: string) =>

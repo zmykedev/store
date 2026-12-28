@@ -71,11 +71,12 @@ export function listener(handle, { pool, env }) {
         env,
       )
       const output = Object.fromEntries(response.headers)
+      const cookies = response.headers.getSetCookie()
       if (isApi && !known) {
         const secure = proto === "https" ? "; Secure" : ""
-        output["Set-Cookie"] =
-          COOKIE + "=" + buyer + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000" + secure
+        cookies.push(COOKIE + "=" + buyer + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000" + secure)
       }
+      if (cookies.length) output["set-cookie"] = cookies
       res.writeHead(response.status, output)
       res.end(Buffer.from(await response.arrayBuffer()))
     } catch (error) {
