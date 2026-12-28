@@ -62,7 +62,7 @@ it("rechaza credenciales incorrectas y limita los intentos", async () => {
     expect((await send("/login", "POST", { ...good, ...bad })).status).toBe(401)
   expect(await count("admin_sessions")).toBe(0)
   expect(await count("login_failures")).toBe(3)
-  await db.exec("insert into login_failures select now() from generate_series(1, 47)")
+  await db.exec("insert into login_failures select now() from generate_series(1, 197)")
   expect((await send("/login", "POST", good)).status).toBe(429)
   await db.exec("update login_failures set failed_at = now() - interval '16 minutes'")
   expect((await send("/login", "POST", good)).status).toBe(200)

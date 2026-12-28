@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { createServer, type Server } from "node:http"
+import { createServer, request, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 import { afterEach, expect, it, vi } from "vitest"
-import { database, listener } from "@/scripts/server.mjs"
+import { database, limiter, listener, visitorOf } from "@/scripts/server.mjs"
 import { api, type Bindings } from "@/worker/api"
 let server: Server
 const start = async (handle: unknown, options: object = {}) => {
@@ -90,4 +90,72 @@ it("traduce las consultas de D1 a Postgres", async () => {
   expect(query).toHaveBeenCalledWith("SELECT total FROM orders WHERE ref=$1 AND owner=$2", ["r", "o"])
   query.mockResolvedValue({ rows: [] })
   expect(await stmt.first()).toBeNull()
+})
+
+it("envía los encabezados de seguridad en todas las respuestas", async () => {
+  const base = await start(() => new Response("ok"))
+  for (const path of ["/", "/api/x", "/api/health", "/%zz"]) {
+    const { headers } = await fetch(base + path)
+    expect(headers.get("x-frame-options")).toBe("DENY")
+    expect(headers.get("x-content-type-options")).toBe("nosniff")
+    expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'")
+    expect(headers.get("strict-transport-security")).toBeNull()
+  }
+  const secure = await fetch(base + "/", { headers: { "x-forwarded-proto": "https" } })
+  expect(secure.headers.get("strict-transport-security")).toBe("max-age=31536000")
+})
+it("respeta la política de contenido que define cada página", async () => {
+  const headers = { "Content-Security-Policy": "default-src 'self'" }
+  const base = await start(() => new Response("ok", { headers }))
+  expect((await fetch(base + "/")).headers.get("content-security-policy")).toBe("default-src 'self'")
+})
+it("rechaza métodos no admitidos y conserva HEAD", async () => {
+  const base = await start(() => new Response("ok"))
+  const { port } = new URL(base)
+  const status = await new Promise((done) =>
+    request({ port, host: "127.0.0.1", method: "TRACE" }, (res) => done(res.resume().statusCode)).end(),
+  )
+  expect(status).toBe(405)
+  expect((await fetch(base + "/", { method: "HEAD" })).status).toBe(200)
+})
+it("limita por visitante los ingresos y las peticiones a la API, sin afectar al resto", async () => {
+  const base = await start(() => new Response("ok"), { behindRender: true })
+  const send = async (path: string, ip?: string, forged = "") =>
+    (
+      await fetch(base + path, {
+        headers: { "x-forwarded-for": forged, ...(ip ? { "cf-connecting-ip": ip } : {}) },
+      })
+    ).status
+  for (let i = 0; i < 10; i++) expect(await send("/api/admin/login", "203.0.113.1")).toBe(200)
+  // Cambiar X-Forwarded-For no sirve para evitar el límite.
+  expect(await send("/api/admin/login", "203.0.113.1", "198.51.100.9")).toBe(429)
+  expect(await send("/api/admin/login", "203.0.113.2")).toBe(200)
+  expect(await send("/api/admin", "203.0.113.1")).toBe(200)
+  for (let i = 0; i < 120; i++) await send("/api/x", "203.0.113.3")
+  expect(await send("/api/x", "203.0.113.3")).toBe(429)
+  expect(await send("/", "203.0.113.3")).toBe(200)
+  expect(await send("/api/health", "203.0.113.3")).toBe(200)
+  // Sin la dirección del visitante no hay límite común: dejaría fuera a todos a la vez.
+  for (let i = 0; i < 12; i++) expect(await send("/api/admin/login")).toBe(200)
+})
+it("reinicia la cuenta al terminar el plazo", () => {
+  let time = 0
+  const allow = limiter(1, 1000, () => time)
+  expect([allow("a"), allow("a"), allow("b")]).toEqual([true, false, true])
+  time = 1000
+  expect(allow("a")).toBe(true)
+})
+it("identifica al visitante por su conexión y agrupa cada bloque IPv6", () => {
+  const visitor = (address: string, header?: string, behindRender = false) =>
+    visitorOf(
+      { headers: { "cf-connecting-ip": header }, socket: { remoteAddress: address } } as never,
+      behindRender,
+    )
+  expect(visitor("10.0.0.1", "203.0.113.1")).toBe("10.0.0.1")
+  expect(visitor("10.0.0.1", "203.0.113.1", true)).toBe("203.0.113.1")
+  expect(visitor("10.0.0.1", undefined, true)).toBeNull()
+  expect(visitor("::ffff:127.0.0.1")).toBe("::ffff:127.0.0.1")
+  expect(visitor("2001:db8:0:1::5")).toBe("2001:db8:0:1")
+  expect(visitor("2001:0DB8::1:2:3:4:5")).toBe("2001:db8:0:1")
+  expect(visitor("2001:db8:0:1:a:b:c:d")).toBe("2001:db8:0:1")
 })

@@ -44,6 +44,11 @@ const env = {
   ADMIN_PASSWORD,
 }
 const port = Number(process.env.PORT || 3000)
-const server = createServer(listener(preview, { pool, env }))
+const server = createServer(
+  listener(preview, { pool, env, behindRender: process.env.RENDER === "true" }),
+)
+// Corta a quien envía su petición muy lento para mantener ocupado el servidor.
+server.headersTimeout = 10_000
+server.requestTimeout = 20_000
 server.listen(port, "0.0.0.0", () => console.log("Tienda en el puerto " + port))
 process.on("SIGTERM", () => server.close(() => (pool ? pool.end() : undefined)))

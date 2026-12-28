@@ -2,6 +2,54 @@ import { randomUUID } from "node:crypto"
 
 const LIMIT = 64 * 1024
 const COOKIE = "comprador"
+const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+const MINUTE = 60_000
+const MAX_VISITORS = 10_000
+
+/** Van en todas las respuestas. La política de contenido de cada página la define worker/index.ts. */
+const SECURITY = {
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Permissions-Policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+  "Referrer-Policy": "same-origin",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+}
+
+/** Cuenta las peticiones de cada visitante. Vive en memoria: se reinicia con el servidor. */
+export function limiter(max, period, now = Date.now) {
+  let visits = new Map()
+  let start = now()
+  return (visitor) => {
+    // Vaciarlo al llenarse evita que miles de direcciones agoten la memoria.
+    if (now() - start >= period || visits.size >= MAX_VISITORS) {
+      visits = new Map()
+      start = now()
+    }
+    const count = (visits.get(visitor) ?? 0) + 1
+    visits.set(visitor, count)
+    return count <= max
+  }
+}
+
+/**
+ * En Render, Cloudflare escribe CF-Connecting-IP y rechaza a quien intente enviarlo; X-Forwarded-For
+ * sí se puede falsificar. Si faltara, devuelve null para no juntar a todos bajo la dirección del proxy.
+ */
+export function visitorOf(req, behindRender) {
+  const address = behindRender ? req.headers["cf-connecting-ip"] : req.socket.remoteAddress
+  if (!address) return null
+  // Una conexión IPv6 suele tener un bloque /64 completo: cuenta como un solo visitante.
+  if (!address.includes(":") || address.includes(".")) return address
+  const [left, right] = address.split("::")
+  const head = left ? left.split(":") : []
+  const tail = right ? right.split(":") : []
+  const zeros = right === undefined ? 0 : Math.max(0, 8 - head.length - tail.length)
+  return [...head, ...Array(zeros).fill("0"), ...tail]
+    .slice(0, 4)
+    .map((part) => part.replace(/^0+(?=.)/, "").toLowerCase())
+    .join(":")
+}
 
 /** Adapta un pool de Postgres a la interfaz de D1 que usa worker/api.ts. */
 export function database(pool) {
@@ -35,14 +83,38 @@ async function health(pool) {
 }
 
 /** Atiende una petición de Node con un manejador fetch (request, env). */
-export function listener(handle, { pool, env }) {
+export function listener(handle, { pool, env, behindRender = false }) {
+  const general = limiter(120, MINUTE)
+  // Mismo plazo que el aviso de components/admin.tsx.
+  const login = limiter(10, 15 * MINUTE)
   return async (req, res) => {
+    for (const [name, value] of Object.entries(SECURITY)) res.setHeader(name, value)
     try {
-      const proto = req.headers["x-forwarded-proto"]?.split(",")[0].trim() || "http"
+      const forwarded = req.headers["x-forwarded-proto"]?.split(",")[0].trim()
+      const proto = forwarded === "https" ? "https" : "http"
+      if (proto === "https") res.setHeader("Strict-Transport-Security", "max-age=31536000")
+      if (!METHODS.includes(req.method)) {
+        res.writeHead(405, { Connection: "close" })
+        return res.end()
+      }
       const url = new URL(proto + "://" + req.headers.host + req.url)
       if (url.pathname === "/api/health") {
         res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" })
         return res.end(JSON.stringify({ ok: true, database: await health(pool) }))
+      }
+      const isApi = url.pathname.startsWith("/api/")
+      if (isApi) {
+        const visitor = visitorOf(req, behindRender)
+        const isLogin = url.pathname.startsWith("/api/admin/login")
+        if (visitor && (!general(visitor) || (isLogin && !login(visitor)))) {
+          res.writeHead(429, {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store",
+            "Retry-After": isLogin ? "900" : "60",
+            Connection: "close",
+          })
+          return res.end(JSON.stringify({ error: 429 }))
+        }
       }
       const chunks = []
       let size = 0
@@ -56,7 +128,6 @@ export function listener(handle, { pool, env }) {
       }
       // Cualquiera puede enviar este encabezado: el comprador se identifica solo con nuestra cookie.
       const { "oai-authenticated-user-id": _, ...headers } = req.headers
-      const isApi = url.pathname.startsWith("/api/")
       const known = headers.cookie?.match(
         new RegExp("(?:^|;\\s*)" + COOKIE + "=([0-9a-f-]{36})(?:;|$)"),
       )?.[1]
@@ -66,7 +137,9 @@ export function listener(handle, { pool, env }) {
         new Request(url, {
           method: req.method,
           headers,
-          body: chunks.length ? Buffer.concat(chunks) : undefined,
+          // Un GET o HEAD con cuerpo no es válido para Request: se descarta.
+          body:
+            chunks.length && !["GET", "HEAD"].includes(req.method) ? Buffer.concat(chunks) : undefined,
         }),
         env,
       )
