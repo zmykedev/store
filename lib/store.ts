@@ -6,6 +6,7 @@ export const categories = [
   "Organización",
   "Oficina",
   "Accesorios",
+  "Verano",
 ] as const
 export type Category = (typeof categories)[number]
 export type Product = {
@@ -19,11 +20,19 @@ export type Product = {
   cut: string
   description: string
   fabric: string
+  sku?: string
+  /** Precio o foto propios de una variante. Con variantes de distinto precio, `price` es el menor. */
+  variants?: Record<string, { price?: number; image?: string }>
+  /** Página propia para elegir opciones. Estos productos no se agregan directo desde la tienda. */
+  page?: string
   shape?: "headphones" | "tumbler" | "lamp" | "speaker"
 }
 export const products: Product[] = demoProducts
 export const byId = (id: string) => products.find((p) => p.id === id)
 export const imageOf = (p: Product) => "/images/" + p.id + ".webp"
+/** Precio de una unidad de esa línea, según la variante elegida. */
+export const priceOf = ({ id, size }: Line) => byId(id)!.variants?.[size]?.price ?? byId(id)!.price
+export const lineImage = ({ id, size }: Line) => byId(id)!.variants?.[size]?.image ?? imageOf(byId(id)!)
 export const money = (amount: number) => "$" + new Intl.NumberFormat("es-CL").format(amount)
 export const sorts = ["Destacados", "Menor precio", "Mayor precio"] as const
 export type Sort = (typeof sorts)[number]
@@ -72,7 +81,7 @@ export function setQuantity(lines: Line[], item: Line, quantity: number) {
 export const plural = (n: number) => n + (n === 1 ? " producto" : " productos")
 export const units = (lines: Line[]) => lines.reduce((sum, line) => sum + line.quantity, 0)
 export const subtotal = (lines: Line[]) =>
-  lines.reduce((sum, line) => sum + line.quantity * byId(line.id)!.price, 0)
+  lines.reduce((sum, line) => sum + line.quantity * priceOf(line), 0)
 export const SHIPPING = 3990
 export const FREE_FROM = 80000
 export const delivery = (lines: Line[]) =>
@@ -118,7 +127,7 @@ export const addedTo = (before: Line[], after: Line[], lines: Line[]) =>
 export function suggest(bag: Line[]) {
   const missing = FREE_FROM - subtotal(bag)
   if (!bag.length || missing <= 0) return []
-  const out = products.filter((p) => !bag.some((l) => l.id === p.id))
+  const out = products.filter((p) => !p.page && !bag.some((l) => l.id === p.id))
   const enough = out.filter((p) => p.price >= missing).sort((a, b) => a.price - b.price)
   const low = out.filter((p) => p.price < missing).sort((a, b) => b.price - a.price)
   return [...enough, ...low].slice(0, 2).map((product) => ({ product, free: product.price >= missing }))

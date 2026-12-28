@@ -20,6 +20,11 @@ La portada muestra directamente el catálogo de demostración, y las preguntas f
 
 Desde el panel se pueden agregar HU propias (códigos `N-`) y cambiar estados. Eso se guarda solo en el navegador; «Copiar mis HU» entrega el texto para sumarlas al plan.
 
+## Landing de las zapatillas de agua
+`/pack-3-zapatillas-de-agua-unisex/` vende un solo producto con dos opciones: 1 par o pack de tres. Los precios, las tallas y sus reglas están en `lib/pack.ts`; el producto, en `lib/demo-catalog.ts`. Un producto con `page` se compra en su propia página: en el catálogo, la tarjeta lleva a ella en vez de agregar al carro. El carro y la compra (`components/shop.tsx`) son los mismos en la tienda y en la landing.
+
+Una página nueva necesita también su ruta en `worker/index.ts`.
+
 ## Pagos
 El checkout está en modo de demostración, sin cobro ni pedido real. El código heredado admite integración de sandbox con Mercado Pago mediante configuración exclusiva de servidor. No introducir datos financieros en esta vista previa. Antes de lanzamiento comercial se debe definir inventario real, despacho, permisos, políticas de compra, verificación de stock y migración segura del pago.
 

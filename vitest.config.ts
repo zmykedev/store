@@ -17,9 +17,11 @@ export default defineConfig({
                 ? "board"
                 : id.includes("admin/")
                   ? "admin"
-                  : id.includes("404")
-                    ? "unknown"
-                    : "store",
+                  : id.includes("zapatillas")
+                    ? "pack"
+                    : id.includes("404")
+                      ? "unknown"
+                      : "store",
             )
           )
       },

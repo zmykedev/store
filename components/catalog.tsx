@@ -88,9 +88,10 @@ export function Categories({ pick }: { pick: (category: Category) => void }) {
           .filter((c) => c !== "Todo")
           .map((c) => {
             const items = selectProducts(c)
+            const cover = items[items.length - 1]
             return (
               <a className="cat" href="#productos" key={c} onClick={() => pick(c)}>
-                <img src={imageOf(items[items.length - 1])} alt="" loading="lazy" />
+                <img className={cover.page && "tinted"} src={imageOf(cover)} alt="" loading="lazy" />
                 <b>{c}</b>
                 <span>{plural(items.length)}</span>
               </a>
@@ -228,9 +229,9 @@ export function Products({
               <div className="tile">
                 <a
                   className="pic"
-                  href="#producto"
+                  href={p.page ?? "#producto"}
                   aria-label={"Ver " + p.name}
-                  onClick={() => view(p.id)}
+                  onClick={() => !p.page && view(p.id)}
                 >
                   <img src={imageOf(p)} alt={altOf(p)} loading="lazy" />
                 </a>
@@ -255,9 +256,17 @@ export function Products({
               <div className="info">
                 <h3>{p.name}</h3>
                 <span>{p.color}</span>
-                <b>{money(p.price)}</b>
+                <b>{(p.variants ? "Desde " : "") + money(p.price)}</b>
               </div>
-              <CardAction product={p} bag={bag} add={add} update={update} />
+              {p.page ? (
+                <div className="act">
+                  <a className="buy press" href={p.page} aria-label={"Elegir tallas: " + p.name}>
+                    Elegir tallas
+                  </a>
+                </div>
+              ) : (
+                <CardAction product={p} bag={bag} add={add} update={update} />
+              )}
             </article>
           )
         })}
@@ -433,18 +442,20 @@ export function Detail({
       <div>
         <Shot key={product.id} product={product} />
         <div className="thumbs" role="group" aria-label="Elegir producto">
-          {products.map((p) => (
-            <button
-              type="button"
-              className="th"
-              key={p.id}
-              aria-pressed={p.id === product.id}
-              aria-label={"Ver " + p.name}
-              onClick={() => view(p.id)}
-            >
-              <img src={imageOf(p)} alt="" loading="lazy" />
-            </button>
-          ))}
+          {products
+            .filter((p) => !p.page)
+            .map((p) => (
+              <button
+                type="button"
+                className="th"
+                key={p.id}
+                aria-pressed={p.id === product.id}
+                aria-label={"Ver " + p.name}
+                onClick={() => view(p.id)}
+              >
+                <img src={imageOf(p)} alt="" loading="lazy" />
+              </button>
+            ))}
         </div>
       </div>
       <Sheet key={product.id} product={product} {...buy} />

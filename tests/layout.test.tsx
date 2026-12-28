@@ -13,6 +13,8 @@ it("sirve las rutas y no da acceso anónimo a la API", async () => {
   expect(await (await page("/")).text()).toBe("store")
   expect(await (await page("/avance/")).text()).toBe("board")
   expect(await (await page("/admin/")).text()).toBe("admin")
+  expect(await (await page("/pack-3-zapatillas-de-agua-unisex/")).text()).toBe("pack")
+  expect(await (await page("/pack-3-zapatillas-de-agua-unisex")).text()).toBe("pack")
   expect((await page("/desconocida")).status).toBe(404)
   expect((await page("/api/checkout")).status).toBe(401)
 })
