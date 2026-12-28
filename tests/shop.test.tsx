@@ -97,7 +97,7 @@ describe("Viaje de compra", () => {
   })
   it("filtra por categoría, favoritos y texto, y ordena", () => {
     render(<Home />)
-    expect(cards()).toHaveLength(9)
+    expect(cards()).toHaveLength(10)
     click("Oficina")
     expect(cards()).toHaveLength(2)
     fireEvent.click(screen.getByRole("link", { name: /Hogar\s*2 productos/ }))
