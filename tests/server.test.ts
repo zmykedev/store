@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net"
 import { afterEach, expect, it, vi } from "vitest"
 import { database, limiter, listener, visitorOf } from "@/scripts/server.mjs"
 import { api, type Bindings } from "@/worker/api"
+import { demo } from "./demo"
 let server: Server
 const start = async (handle: unknown, options: object = {}) => {
   server = createServer(listener(handle as never, { pool: null, env: {}, ...options } as never))
@@ -41,7 +42,8 @@ it("conserva las cookies que envía la API junto a la del comprador", async () =
   expect(cookies.slice(0, 2)).toEqual(["admin=1; HttpOnly", "otra=2"])
 })
 it("acepta la compra de ejemplo detrás del proxy HTTPS y rechaza otros orígenes", async () => {
-  const base = await start((request: Request, env: Bindings) => api(request, env))
+  const DB = { prepare: () => ({ bind: () => ({ all: async () => ({ results: demo }) }) }) }
+  const base = await start((request: Request, env: Bindings) => api(request, env), { env: { DB } })
   const send = (origin: string) =>
     fetch(base + "/api/checkout", {
       method: "POST",

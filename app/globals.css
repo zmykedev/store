@@ -283,14 +283,25 @@ a.buy:hover {
   margin-top: 28px;
 }
 .heroimg {
-  width: 560px;
-  margin-top: 20px;
+  display: block;
+  width: min(560px, 100%);
+  aspect-ratio: 1;
+  margin-top: 32px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.heroimg img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* Categorías */
 .cats {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(140px, 180px));
+  justify-content: center;
   gap: 24px;
   margin-top: 48px;
 }
@@ -305,12 +316,9 @@ a.buy:hover {
   width: 100%;
   aspect-ratio: 1;
   margin-bottom: 12px;
-  object-fit: contain;
-}
-/* La foto del pack trae fondo: se completa como cuadro */
-.cat .tinted {
   border-radius: 16px;
   background: var(--soft);
+  object-fit: contain;
 }
 .cat b {
   font-weight: 600;
@@ -361,7 +369,6 @@ a.buy:hover {
 }
 .pic {
   display: block;
-  padding: 36px;
 }
 .pic:focus-visible {
   outline-offset: -5px;
@@ -444,7 +451,6 @@ a.buy:hover {
 .foto {
   width: 100%;
   height: 100%;
-  padding: 40px;
   object-fit: contain;
   transition: transform 320ms var(--in-out);
 }
@@ -478,7 +484,7 @@ a.buy:hover {
 }
 .thumbs {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 8px;
   margin-top: 12px;
 }
@@ -506,6 +512,12 @@ a.buy:hover {
 }
 .dt p {
   font-size: 18px;
+}
+.desc {
+  white-space: pre-line;
+}
+.waiting {
+  min-height: 60vh;
 }
 .opt {
   display: grid;
@@ -564,58 +576,6 @@ a.buy:hover {
   font-size: 36px;
   font-weight: 600;
   letter-spacing: -0.03em;
-}
-
-/* Conjuntos */
-.hogar > img {
-  width: 100%;
-  height: 600px;
-  border-radius: 16px;
-  object-fit: cover;
-  object-position: 50% 70%;
-}
-.under {
-  display: grid;
-  grid-template-columns: 7fr 5fr;
-  gap: 72px;
-  padding-top: 32px;
-}
-.under p {
-  margin-bottom: 20px;
-  font-size: 18px;
-}
-.esc {
-  display: grid;
-  grid-template-columns: 5fr 7fr;
-  gap: 72px;
-  align-items: center;
-}
-.ph {
-  width: 100%;
-  height: 560px;
-  border-radius: 16px;
-  object-fit: cover;
-}
-.setp {
-  margin-top: 14px;
-  font-size: 18px;
-}
-.esc ul {
-  margin: 28px 0;
-}
-.esc li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 0;
-}
-.esc li img {
-  width: 60px;
-  height: 60px;
-  object-fit: contain;
-}
-.esc li span {
-  flex: 1;
 }
 
 /* Envío, registro y preguntas */
@@ -1201,9 +1161,6 @@ a.buy:hover {
     display: flex;
     flex-direction: column;
   }
-  .pic {
-    padding: 16px;
-  }
   .fav {
     top: 0;
     right: 0;
@@ -1254,8 +1211,6 @@ a.buy:hover {
     padding: 0;
   }
   .det,
-  .under,
-  .esc,
   .reg,
   .faq {
     grid-template-columns: minmax(0, 1fr);
@@ -1274,21 +1229,6 @@ a.buy:hover {
   }
   .th {
     flex: 0 0 66px;
-  }
-  .under .go,
-  .esc .go {
-    width: 100%;
-  }
-  .hogar > img {
-    width: calc(100% + 40px);
-    max-width: none;
-    height: 300px;
-    margin: 0 -20px;
-    border-radius: 0;
-  }
-  .ph {
-    order: -1;
-    height: 280px;
   }
   .env {
     align-items: flex-start;
@@ -2063,4 +2003,117 @@ progress::-moz-progress-bar {
   width: 50px;
   height: 50px;
   border-radius: var(--r);
+}
+.adm:has(.goods) {
+  max-width: 760px;
+}
+.adm h2 {
+  font-size: 28px;
+}
+.adm h3 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.adm fieldset {
+  padding: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r);
+}
+.adm legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.fld input[type="file"] {
+  height: auto;
+  padding: 12px 14px;
+}
+.goods-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.goods-list img {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  background: var(--soft);
+  object-fit: contain;
+}
+.goods-list div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.goods-list b {
+  display: block;
+  font-weight: 600;
+}
+.goods-list span,
+.variant summary span {
+  color: var(--mut);
+  font-size: 15px;
+}
+.variant {
+  border-bottom: 1px solid var(--line);
+}
+.variant summary {
+  padding: 14px 0;
+}
+.variant summary b {
+  margin-right: 10px;
+  font-weight: 600;
+}
+.variant > .form {
+  padding: 4px 0 20px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.check input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}
+.row {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.row .fld {
+  flex: 1;
+}
+.row button {
+  flex: none;
+  padding: 0 18px;
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px;
+}
+.photos li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 15px;
+}
+.photos img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: var(--soft);
+  object-fit: contain;
+}
+/* Funde el fondo blanco de las fotos subidas con el del cuadro */
+:is(.heroimg, .cat, .pic, .shot, .th) img[src^="/fotos/"] {
+  mix-blend-mode: multiply;
 }

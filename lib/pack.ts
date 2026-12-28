@@ -1,7 +1,11 @@
-/** Datos y reglas de las zapatillas de agua: un producto que se vende por par o en pack de tres. Lo usan el catálogo, la landing y el Worker. */
+/** Datos y reglas de las zapatillas de agua: un producto que se vende por par o en pack de tres. Los nombres de sus variantes en la base deben coincidir con estos. */
 export const PACK_ID = "pack-zapatillas-agua"
 export const PACK_PAGE = "/pack-3-zapatillas-de-agua-unisex/"
+/** Fotos de su página: se usan mientras el producto no tenga otras en la administración. */
+export const PACK_IMAGE = "/images/pack-zapatillas-agua.webp"
+export const PAIR_IMAGE = "/images/zapatillas-agua-par.webp"
 export const PAIRS = 3
+/** Precios de apertura, mientras cargan los de la base. */
 export const SINGLE_PRICE = 14990
 /** Los tres pares juntos: cada par sale más barato que suelto. */
 export const PACK_PRICE = 34990
@@ -31,8 +35,3 @@ export const singleSizes = fits.map((f) => singleSize(f.name))
 export const packSizes = fits.flatMap((a, i) =>
   fits.slice(i).flatMap((b, j) => fits.slice(i + j).map((c) => packSize([a.name, b.name, c.name]))),
 )
-/** Lo que cambia según la opción: el pack tiene su precio y el par suelto, su foto. */
-export const packVariants = Object.fromEntries([
-  ...singleSizes.map((size) => [size, { image: "/images/zapatillas-agua-par.webp" }]),
-  ...packSizes.map((size) => [size, { price: PACK_PRICE }]),
-])

@@ -17,7 +17,7 @@ const pages = new Map([
 export default {
   async fetch(request: Request, env: Bindings) {
     const { pathname } = new URL(request.url)
-    if (pathname.startsWith("/api/")) return api(request, env)
+    if (pathname.startsWith("/api/") || pathname.startsWith("/fotos/")) return api(request, env)
     const html = pages.get(pathname)
     const body = html ?? missing
     return new Response(body, {

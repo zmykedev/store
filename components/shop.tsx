@@ -27,7 +27,7 @@ type Panel = keyof typeof titles
 const stepOf: Partial<Record<Panel, string>> = { bag: "Carro", register: "Registro", checkout: "Pago" }
 const blank: Account = { nombre: "", correo: "", region: "", clave: "" }
 /** Carro, cuenta y compra. Lo comparten la tienda y las páginas de producto; el carro vive en el navegador. */
-export function useShop() {
+export function useShop(loaded: boolean) {
   // `panel` se conserva al cerrar para que el contenido no cambie durante la salida.
   const [panel, setPanel] = useState<Panel>("bag")
   const [isOpen, setOpen] = useState(false)
@@ -54,6 +54,8 @@ export function useShop() {
     setNotice(false)
   }
   useEffect(() => {
+    // Sin los productos no se puede revisar el carro guardado: leerlo antes lo dejaría vacío.
+    if (!loaded) return
     setSession(readSession())
     setReady(true)
     if (new URLSearchParams(location.search).has("retorno")) open("payment")
@@ -68,7 +70,7 @@ export function useShop() {
       clearTimeout(timer.current)
       clearTimeout(noticeTimer.current)
     }
-  }, [])
+  }, [loaded])
   useEffect(() => {
     if (ready)
       try {

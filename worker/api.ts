@@ -1,6 +1,17 @@
 import type { D1Database } from "@cloudflare/workers-types"
 import { admin } from "./admin.ts"
-import { type Line, byId, priceOf, validBag, delivery, total, lineKey } from "../lib/store.ts"
+import { photo, readCatalog } from "./catalog.ts"
+import { problem, reply } from "./reply.ts"
+import {
+  type Line,
+  byId,
+  priceOf,
+  validBag,
+  delivery,
+  total,
+  lineKey,
+  setCatalog,
+} from "../lib/store.ts"
 export type Bindings = {
   DB: D1Database
   MP_ACCESS_TOKEN?: string
@@ -8,9 +19,6 @@ export type Bindings = {
   ADMIN_EMAIL?: string
   ADMIN_PASSWORD?: string
 }
-const reply = (value: unknown, status = 200) =>
-  Response.json(value, { status, headers: { "Cache-Control": "no-store" } })
-const problem = (status: number) => reply({ error: status }, status)
 const endpoint = "https://api.mercadopago.com"
 export function preference(items: Line[], origin: string, ref: string) {
   const shipping = delivery(items)
@@ -37,6 +45,7 @@ export function preference(items: Line[], origin: string, ref: string) {
   }
 }
 async function checkout(env: Bindings, owner: string, body: unknown, origin: string) {
+  setCatalog(await readCatalog(env.DB))
   const lines = (body as { items?: unknown })?.items
   if (!validBag(lines) || !lines.length) return problem(400)
   const items = lines.map(({ id, size, quantity }) => ({ id, size, quantity }))
@@ -129,6 +138,10 @@ export async function api(request: Request, env: Bindings) {
     const method = request.method
     if (method === "POST" && path === "/api/webhook") return await webhook(request, env, url)
     if (path === "/api/admin" || path.startsWith("/api/admin/")) return await admin(request, env, url)
+    if (method === "GET" && path.startsWith("/fotos/"))
+      return env.DB ? await photo(env, path.slice("/fotos/".length)) : problem(503)
+    if (method === "GET" && path === "/api/catalog")
+      return env.DB ? reply(await readCatalog(env.DB)) : problem(503)
     const owner = request.headers.get("oai-authenticated-user-id")
     if (!owner) return problem(401)
     if (method === "GET" && path === "/api/payment")

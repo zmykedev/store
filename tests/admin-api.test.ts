@@ -49,7 +49,7 @@ it("entra con el correo en cualquier forma, lee los totales y cierra la sesión"
   for (const flag of ["HttpOnly", "Secure", "SameSite=Strict", "Path=/api/admin"])
     expect(header).toContain(flag)
   const session = cookie(header)
-  expect(await (await send("", "GET", undefined, session)).json()).toEqual({ products: 0, orders: 0 })
+  expect(await (await send("", "GET", undefined, session)).json()).toEqual({ products: 1, orders: 0 })
   const { rows } = await db.query<{ token_hash: string }>("select token_hash from admin_sessions")
   expect(header).not.toContain(rows[0].token_hash)
   const out = await send("/logout", "POST", {}, session)
@@ -86,7 +86,7 @@ it("rechaza peticiones de otros sitios o mal formadas", async () => {
     expect((await send("/login", "POST", data)).status).toBe(400)
   expect((await send("/login")).status).toBe(405)
   expect((await send("", "POST", {})).status).toBe(405)
-  expect((await send("/otra")).status).toBe(404)
+  expect((await send("/otra")).status).toBe(401)
 })
 it("queda cerrada si falta configurarla o si la contraseña es corta", async () => {
   env.ADMIN_PASSWORD = "corta"
