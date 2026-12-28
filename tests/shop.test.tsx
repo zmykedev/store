@@ -26,7 +26,7 @@ const fill = (scope: Pick<typeof screen, "getByLabelText">) => {
 }
 const registerForm = () => within(document.getElementById("registro")!)
 describe("Viaje de compra", () => {
-  it("compra de principio a fin: carrito, registro, pago de ejemplo", async () => {
+  it("ajusta cantidades en el carrito y calcula el envío", async () => {
     render(<Home />)
     click("Agregar al carrito: Audífonos inalámbricos")
     expect(btn("Agregar al carrito: Audífonos inalámbricos")).toHaveTextContent("Otro más")
@@ -38,6 +38,12 @@ describe("Viaje de compra", () => {
     expect(dialog().getByText("Gratis")).toBeVisible()
     hit("Quitar uno: Audífonos inalámbricos")
     expect(readSession().bag[0].quantity).toBe(2)
+    await close()
+  })
+  it("compra con registro y pago de ejemplo", async () => {
+    localStorage.setItem("premium-max.v1", JSON.stringify({ bag: [line], likes: [] }))
+    render(<Home />)
+    click("Abrir carrito, 1 producto")
     hit("Registrarse y comprar")
     fill(dialog())
     hit("Crear cuenta")
