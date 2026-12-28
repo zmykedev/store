@@ -13,7 +13,7 @@ npm run build
 El catálogo se abre en / y el plan del MVP en /avance/.
 React 19, Next.js App Router con Turbopack, TypeScript, Tailwind, shadcn/ui y Base UI. Vite empaqueta el Worker y los recursos generados por Next.
 
-La portada muestra directamente el catálogo de demostración, y las preguntas frecuentes aclaran que los precios e imágenes son ilustrativos. El registro también es una demostración: valida los datos en el navegador, no crea cuentas en un servidor y descarta la contraseña. Los datos de ejemplo se declaran en lib/demo-catalog.ts; sus imágenes, nombres, características y precios son ejemplos ilustrativos, no inventario real. Los modelos 3D son aproximaciones paramétricas originales. La bolsa y los favoritos usan almacenamiento local.
+La portada muestra directamente el catálogo de demostración, y las preguntas frecuentes aclaran que los precios e imágenes son ilustrativos. El registro también es una demostración: valida los datos en el navegador, no crea cuentas en un servidor y descarta la contraseña. Los datos de ejemplo se declaran en lib/demo-catalog.ts; sus imágenes, nombres, características y precios son ejemplos ilustrativos, no inventario real. Los modelos 3D son aproximaciones paramétricas originales; la vista 3D está oculta por ahora y se reactiva con `view3d` en `lib/features.ts`. La bolsa y los favoritos usan almacenamiento local.
 
 ## Plan del MVP
 `/avance/` muestra las historias de usuario (HU) por sprint. El plan está en `lib/mvp.ts`: al empezar o terminar una HU se cambia su `status` en el mismo PR, y el panel publicado queda al día cuando llega a `main`.

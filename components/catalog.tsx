@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState } from "react"
 import { Box, Image as Photo } from "lucide-react"
 import { Logo } from "./brand"
+import { features } from "@/lib/features"
 import {
   FREE_FROM,
   SHIPPING,
@@ -290,7 +291,7 @@ function Shot({ product: p }: { product: Product }) {
           </button>
         </>
       )}
-      {p.shape && (
+      {features.view3d && p.shape && (
         <button type="button" className="mode press" onClick={() => show(!model)}>
           {model ? <Photo size={18} /> : <Box size={18} />}
           {model ? "Ver foto" : "Ver en 3D"}
