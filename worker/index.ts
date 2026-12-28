@@ -1,11 +1,14 @@
 import { api, type Bindings } from "./api"
 import home from "../out/index.html?raw"
 import board from "../out/avance/index.html?raw"
+import admin from "../out/admin/index.html?raw"
 import missing from "../out/404.html?raw"
 const pages = new Map([
   ["/", home],
   ["/avance", board],
   ["/avance/", board],
+  ["/admin", admin],
+  ["/admin/", admin],
 ])
 export default {
   async fetch(request: Request, env: Bindings) {

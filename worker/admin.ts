@@ -1,0 +1,97 @@
+import type { Bindings } from "./api"
+const DAYS = 7
+const MAX_FAILURES = 50
+const reply = (value: unknown, status = 200, cookie?: string) =>
+  Response.json(value, {
+    status,
+    headers: { "Cache-Control": "no-store", ...(cookie ? { "Set-Cookie": cookie } : {}) },
+  })
+const problem = (status: number) => reply({ error: status }, status)
+const bytes = (text: string) => new TextEncoder().encode(text)
+const hex = (data: ArrayBuffer | Uint8Array<ArrayBuffer>) =>
+  Array.from(new Uint8Array(data), (n) => n.toString(16).padStart(2, "0")).join("")
+const hmacKey = (secret: Uint8Array<ArrayBuffer>) =>
+  crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"])
+/** Compara sin revelar por el tiempo de respuesta cuánto coincide. */
+async function same(given: string, expected: string) {
+  const key = await hmacKey(crypto.getRandomValues(new Uint8Array(32)))
+  return crypto.subtle.verify(
+    "HMAC",
+    key,
+    await crypto.subtle.sign("HMAC", key, bytes(expected)),
+    bytes(given),
+  )
+}
+/** La huella depende del correo y la contraseña: al cambiarlos, las sesiones anteriores dejan de valer. */
+const hashOf = async (token: string, mail: string, password: string) =>
+  hex(await crypto.subtle.sign("HMAC", await hmacKey(bytes(password)), bytes(mail + "\n" + token)))
+const normalize = (mail: string) => mail.trim().toLowerCase()
+
+export async function admin(request: Request, env: Bindings, url: URL) {
+  const path = url.pathname.replace(/\/$/, "")
+  const { method } = request
+  const mail = normalize(env.ADMIN_EMAIL ?? "")
+  const password = env.ADMIN_PASSWORD ?? ""
+  if (!env.DB || !mail || password.length < 12) return problem(503)
+  const cookie = (value: string, age: number) =>
+    `admin=${value}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${age}` +
+    (url.protocol === "https:" ? "; Secure" : "")
+  const token = /(?:^|;\s*)admin=([a-f0-9]{64})(?:;|$)/.exec(request.headers.get("cookie") ?? "")?.[1]
+
+  if (path === "/api/admin") {
+    if (method !== "GET") return problem(405)
+    if (!token) return problem(401)
+    const session = await env.DB.prepare(
+      "select 1 as ok from admin_sessions where token_hash = ? and expires_at > now()",
+    )
+      .bind(await hashOf(token, mail, password))
+      .first()
+    if (!session) return problem(401)
+    return reply(
+      await env.DB.prepare(
+        "select (select count(*)::int from products) as products, (select count(*)::int from orders) as orders",
+      )
+        .bind()
+        .first(),
+    )
+  }
+
+  if (path !== "/api/admin/login" && path !== "/api/admin/logout") return problem(404)
+  if (method !== "POST") return problem(405)
+  if (request.headers.get("origin") !== url.origin) return problem(403)
+  if (path === "/api/admin/logout") {
+    if (token)
+      await env.DB.prepare("delete from admin_sessions where token_hash = ?")
+        .bind(await hashOf(token, mail, password))
+        .run()
+    return reply({}, 200, cookie("", 0))
+  }
+
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return problem(415)
+  const body = await request.text()
+  if (body.length > 2000) return problem(413)
+  const given = JSON.parse(body) as { email?: unknown; password?: unknown } | null
+  if (typeof given?.email !== "string" || typeof given.password !== "string") return problem(400)
+  const failures = await env.DB.prepare(
+    "select count(*)::int as count from login_failures where failed_at > now() - interval '15 minutes'",
+  )
+    .bind()
+    .first<{ count: number }>()
+  if (failures!.count >= MAX_FAILURES) return problem(429)
+  const valid = await same(normalize(given.email) + "\n" + given.password, mail + "\n" + password)
+  if (!valid) {
+    await env.DB.prepare("insert into login_failures default values").bind().run()
+    await env.DB.prepare("delete from login_failures where failed_at < now() - interval '1 day'")
+      .bind()
+      .run()
+    return problem(401)
+  }
+  const fresh = hex(crypto.getRandomValues(new Uint8Array(32)))
+  await env.DB.prepare("delete from admin_sessions where expires_at < now()").bind().run()
+  await env.DB.prepare(
+    `insert into admin_sessions (token_hash, expires_at) values (?, now() + interval '${DAYS} days')`,
+  )
+    .bind(await hashOf(fresh, mail, password))
+    .run()
+  return reply({}, 200, cookie(fresh, DAYS * 86400))
+}

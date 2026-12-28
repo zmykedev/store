@@ -1718,3 +1718,16 @@ progress::-moz-progress-bar {
     transform: none;
   }
 }
+
+/* Administración */
+.adm {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 480px;
+  padding-top: 32px;
+  padding-bottom: 64px;
+}
+.adm h1 {
+  font-size: 40px;
+}

@@ -1,4 +1,0 @@
-CREATE TABLE orders (
-  ref TEXT PRIMARY KEY, owner TEXT NOT NULL, items TEXT NOT NULL, total INTEGER NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending', payment_id TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP
-);

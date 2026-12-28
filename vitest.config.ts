@@ -12,7 +12,15 @@ export default defineConfig({
         if (id.startsWith("\0fixture:"))
           return (
             "export default " +
-            JSON.stringify(id.includes("avance/") ? "board" : id.includes("404") ? "unknown" : "store")
+            JSON.stringify(
+              id.includes("avance/")
+                ? "board"
+                : id.includes("admin/")
+                  ? "admin"
+                  : id.includes("404")
+                    ? "unknown"
+                    : "store",
+            )
           )
       },
     },
