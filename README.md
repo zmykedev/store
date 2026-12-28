@@ -23,6 +23,15 @@ Desde el panel se pueden agregar HU propias (códigos `N-`) y cambiar estados. E
 ## Pagos
 El checkout está en modo de demostración, sin cobro ni pedido real. El código heredado admite integración de sandbox con Mercado Pago mediante configuración exclusiva de servidor. No introducir datos financieros en esta vista previa. Antes de lanzamiento comercial se debe definir inventario real, despacho, permisos, políticas de compra, verificación de stock y migración segura del pago.
 
+## Servidor en Render
+`npm run start` sirve la tienda compilada y la API en un mismo servicio web de Node.
+- Build command: `npm install && npm run build`
+- Start command: `npm run start`
+- Health check path: `/api/health` (indica también si la base de datos responde)
+- Variable de entorno `DATABASE_URL`: la «Internal Database URL» de la base Postgres de Render. Sin ella, la tienda funciona sin base de datos.
+
+El servidor no crea tablas ni ejecuta migraciones. Los archivos de `drizzle/` están escritos para SQLite.
+
 ## Tests
 Vitest, Testing Library y SQLite en memoria; objetivo global 80% de cobertura de líneas, ramas, funciones y sentencias. El tablero refleja el último informe verificado.
 
