@@ -1943,39 +1943,89 @@ progress::-moz-progress-bar {
   }
 }
 
-/* Permiso para medir los anuncios. Va sobre el carro y el botón de WhatsApp, sin taparlos. */
+/* Aviso de cookies. En pantallas anchas va entre WhatsApp y el carro; en las demás, al borde inferior. */
 .consent {
   position: fixed;
-  right: 28px;
-  bottom: 116px;
+  right: 120px;
+  bottom: 28px;
   z-index: 29;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 400px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--pr);
+  align-items: center;
+  gap: 32px;
+  width: 700px;
+  padding: 22px 24px;
+  border-radius: 20px;
   background: #fff;
-  box-shadow: 0 10px 28px rgb(18 54 58 / 0.2);
-  font-size: 15px;
+  box-shadow: 0 10px 40px rgb(18 54 58 / 0.24);
+  animation: consent-in 320ms var(--out);
 }
-.consent div {
+@keyframes consent-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.consent h2 {
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.consent p {
+  margin-top: 6px;
+  color: var(--mut);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.consent a {
+  color: var(--ink);
+  white-space: nowrap;
+}
+/* Los dos botones pesan lo mismo: rechazar es tan fácil como aceptar. */
+.consent-answers {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  flex: none;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  width: 148px;
 }
 .consent button {
-  min-height: 44px;
-  border: 1.5px solid var(--ink);
+  min-height: 48px;
   border-radius: var(--r);
+  background: var(--ink);
+  color: #fff;
   font-weight: 600;
 }
-@media (max-width: 600px) {
+@media (max-width: 1160px) {
   .consent {
-    right: 16px;
-    left: 16px;
-    max-width: none;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    width: auto;
+    padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 40px rgb(18 54 58 / 0.2);
+  }
+  .consent > div {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  .consent-answers {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .dock,
+  .wsp {
+    margin-bottom: var(--aviso, 0);
+  }
+}
+/* En el teléfono no caben los tres: WhatsApp vuelve al responder. */
+@media (max-width: 600px) {
+  body:has(.consent) .wsp {
+    display: none;
   }
 }
 
