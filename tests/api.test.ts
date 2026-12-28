@@ -150,3 +150,18 @@ it("solo procesa avisos de pago autenticados y consulta el estado real", async (
   expect((await post(signature)).status).toBe(200)
   expect(db.prepare("select count(*) as count from orders where payment_id='123'").get()?.count).toBe(1)
 })
+it("acepta el pack con sus tres tallas y rechaza combinaciones que no existen", async () => {
+  const pack = { id: "pack-zapatillas-agua", size: "3 pares, tallas 36-37, 40-41 y 44-45", quantity: 1 }
+  const good = await send("checkout", "POST", { items: [...items, pack] })
+  expect(await good.json()).toEqual({ preview: true, total: 73970 })
+  expect(preference([pack], origin, "ref").items[0]).toMatchObject({
+    title: "Zapatillas de Agua Unisex · 3 pares, tallas 36-37, 40-41 y 44-45",
+    unit_price: 34990,
+  })
+  const single = { ...pack, size: "1 par, talla 40-41" }
+  expect(preference([single], origin, "ref").items[0].unit_price).toBe(14990)
+  const both = await send("checkout", "POST", { items: [pack, single] })
+  expect(await both.json()).toEqual({ preview: true, total: 53970 })
+  const bad = { ...pack, size: "3 pares, tallas 36-37 y 40-41" }
+  expect((await send("checkout", "POST", { items: [bad] })).status).toBe(400)
+})

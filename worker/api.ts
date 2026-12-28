@@ -1,5 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types"
-import { type Line, byId, validBag, delivery, total, lineKey } from "../lib/store.ts"
+import { type Line, byId, priceOf, validBag, delivery, total, lineKey } from "../lib/store.ts"
 export type Bindings = { DB: D1Database; MP_ACCESS_TOKEN?: string; MP_WEBHOOK_SECRET?: string }
 const reply = (value: unknown, status = 200) =>
   Response.json(value, { status, headers: { "Cache-Control": "no-store" } })
@@ -17,7 +17,7 @@ export function preference(items: Line[], origin: string, ref: string) {
           title: p.name + " · " + line.size,
           quantity: line.quantity,
           currency_id: "CLP",
-          unit_price: p.price,
+          unit_price: priceOf(line),
         }
       }),
       ...(shipping
