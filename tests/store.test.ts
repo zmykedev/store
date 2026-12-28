@@ -19,7 +19,6 @@ import {
   defaultLine,
   checkAccount,
 } from "@/lib/store"
-import { plan, progress, combine, validTask } from "@/lib/tasks"
 const tee = { id: "audio-pro", size: "Grafito", quantity: 1 }
 it("encuentra por categoría, tejido, color y texto sin tildes, y ordena por precio", () => {
   expect(selectProducts()).toEqual(products)
@@ -95,12 +94,4 @@ it("recupera únicamente productos que siguen disponibles", () => {
     throw Error()
   })
   expect(readSession()).toEqual(empty)
-})
-it("protege los hitos y recalcula en base a estados guardados", () => {
-  expect(validTask(null)).toBe(false)
-  expect(validTask({ ...plan[0], label: "otro" })).toBe(false)
-  expect(validTask({ ...plan[0], status: "constructor" })).toBe(false)
-  expect(combine([{ ...plan[0], status: "todo" }])[0].status).toBe("todo")
-  expect(progress(plan.map((row) => ({ ...row, status: "done" })))).toBe(100)
-  expect(progress(plan.map((row) => ({ ...row, status: "todo" })))).toBe(0)
 })

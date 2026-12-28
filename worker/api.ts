@@ -1,6 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types"
 import { type Line, byId, validBag, delivery, total, lineKey } from "../lib/store.ts"
-import { validTask } from "../lib/tasks.ts"
 export type Bindings = { DB: D1Database; MP_ACCESS_TOKEN?: string; MP_WEBHOOK_SECRET?: string }
 const reply = (value: unknown, status = 200) =>
   Response.json(value, { status, headers: { "Cache-Control": "no-store" } })
@@ -131,34 +130,14 @@ export async function api(request: Request, env: Bindings) {
         url.searchParams.get("id") || "",
         url.searchParams.get("ref") || "",
       )
-    if (method === "GET" && path === "/api/tasks") {
-      const { results } = await env.DB.prepare(
-        "SELECT id,label,phase,status FROM tasks WHERE owner=? ORDER BY rowid",
-      )
-        .bind(owner)
-        .all()
-      return reply(results)
-    }
-    if (!["PUT", "DELETE", "POST"].includes(method)) return problem(405)
+    if (path !== "/api/checkout") return problem(404)
+    if (method !== "POST") return problem(405)
     if (request.headers.get("origin") !== url.origin) return problem(403)
     if (!request.headers.get("content-type")?.startsWith("application/json")) return problem(415)
     const body = await request.text()
     if (body.length > 8000) return problem(413)
     const payload = JSON.parse(body)
-    if (path === "/api/checkout" && method === "POST")
-      return await checkout(env, owner, payload, url.origin)
-    if (path !== "/api/tasks" || !validTask(payload)) return problem(400)
-    const { id, label, phase, status } = payload
-    if (method === "DELETE" && id.startsWith("custom-")) {
-      await env.DB.prepare("DELETE FROM tasks WHERE owner=? AND id=?").bind(owner, id).run()
-    } else if (method === "PUT") {
-      await env.DB.prepare(
-        "INSERT INTO tasks (owner,id,label,phase,status) VALUES (?,?,?,?,?) ON CONFLICT(owner,id) DO UPDATE SET status=excluded.status",
-      )
-        .bind(owner, id, label, phase, status)
-        .run()
-    } else return problem(405)
-    return reply({ saved: true })
+    return await checkout(env, owner, payload, url.origin)
   } catch (error) {
     return problem(error instanceof SyntaxError ? 400 : 502)
   }

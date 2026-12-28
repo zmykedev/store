@@ -10,10 +10,15 @@ npm run check
 npm run coverage
 npm run build
 ```
-El catálogo se abre en / y el tablero de tareas en /avance/.
+El catálogo se abre en / y el plan del MVP en /avance/.
 React 19, Next.js App Router con Turbopack, TypeScript, Tailwind, shadcn/ui y Base UI. Vite empaqueta el Worker y los recursos generados por Next.
 
-La portada muestra directamente el catálogo de demostración, y las preguntas frecuentes aclaran que los precios e imágenes son ilustrativos. El registro también es una demostración: valida los datos en el navegador, no crea cuentas en un servidor y descarta la contraseña. Los datos de ejemplo se declaran en lib/demo-catalog.ts; sus imágenes, nombres, características y precios son ejemplos ilustrativos, no inventario real. Los modelos 3D son aproximaciones paramétricas originales. La bolsa y los favoritos usan almacenamiento local; las tareas del proyecto se guardan por cuenta en D1.
+La portada muestra directamente el catálogo de demostración, y las preguntas frecuentes aclaran que los precios e imágenes son ilustrativos. El registro también es una demostración: valida los datos en el navegador, no crea cuentas en un servidor y descarta la contraseña. Los datos de ejemplo se declaran en lib/demo-catalog.ts; sus imágenes, nombres, características y precios son ejemplos ilustrativos, no inventario real. Los modelos 3D son aproximaciones paramétricas originales. La bolsa y los favoritos usan almacenamiento local.
+
+## Plan del MVP
+`/avance/` muestra las historias de usuario (HU) por sprint. El plan está en `lib/mvp.ts`: al empezar o terminar una HU se cambia su `status` en el mismo PR, y el panel publicado queda al día cuando llega a `main`.
+
+Desde el panel se pueden agregar HU propias (códigos `N-`) y cambiar estados. Eso se guarda solo en el navegador; «Copiar mis HU» entrega el texto para sumarlas al plan.
 
 ## Pagos
 El checkout está en modo de demostración, sin cobro ni pedido real. El código heredado admite integración de sandbox con Mercado Pago mediante configuración exclusiva de servidor. No introducir datos financieros en esta vista previa. Antes de lanzamiento comercial se debe definir inventario real, despacho, permisos, políticas de compra, verificación de stock y migración segura del pago.

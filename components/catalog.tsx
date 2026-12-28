@@ -434,7 +434,7 @@ export function Footer() {
       <span>Premium Store Max © 2026, Santiago, Chile</span>
       <a href="#registro">Registrarse</a>
       <a href="#envio">Envío</a>
-      <a href="/avance/">Avance del proyecto</a>
+      <a href="/avance/">Plan del MVP</a>
     </footer>
   )
 }
