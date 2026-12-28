@@ -1,9 +1,11 @@
 "use client"
 import { useState } from "react"
-import { ALL, byId, products } from "@/lib/store"
+import { ALL, addLines, byId, products } from "@/lib/store"
 import { Categories, Detail, Faq, Header, Hero, Products, Shipping, Waiting } from "./catalog"
 import { Purchase, useShop } from "./shop"
 import { Footer } from "./terms"
+import { AdsConsent } from "./ads"
+import { trackProduct } from "@/lib/pixel"
 import { useCatalog } from "./use-catalog"
 export function Store() {
   const { state, load } = useCatalog()
@@ -15,6 +17,10 @@ export function Store() {
   const [selected, select] = useState("")
   // Los que tienen página propia no se muestran en la ficha.
   const shown = byId(selected) ?? products.find((p) => !p.page)
+  const view = (id: string) => {
+    trackProduct(id)
+    select(id)
+  }
   return (
     <div className="pg">
       <a className="skip" href="#productos">
@@ -22,7 +28,7 @@ export function Store() {
       </a>
       <Header />
       <main>
-        <Hero loading={state === "loading"} view={select} />
+        <Hero loading={state === "loading"} view={view} />
         {loaded ? (
           <>
             <Categories
@@ -41,7 +47,7 @@ export function Store() {
               bag={bag}
               add={add}
               update={update}
-              view={select}
+              view={view}
             />
             {shown && (
               <Detail
@@ -51,7 +57,7 @@ export function Store() {
                 add={add}
                 buyNow={(line) => {
                   shop.put([line])
-                  shop.proceed()
+                  shop.proceed(addLines(bag, [line]))
                 }}
                 openBag={openBag}
               />
@@ -74,6 +80,7 @@ export function Store() {
         <a href="/avance/">Plan del MVP</a>
       </Footer>
       <Purchase shop={shop} />
+      <AdsConsent />
     </div>
   )
 }

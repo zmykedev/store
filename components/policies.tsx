@@ -11,6 +11,7 @@ import {
   type Terms,
 } from "@/lib/terms"
 import { money } from "@/lib/store"
+import { AdsPrivacy } from "./ads"
 import { Logo } from "./brand"
 import { Footer, useTerms } from "./terms"
 
@@ -178,6 +179,7 @@ export function Policies() {
                 <li>Con una autoridad, si la ley lo exige.</li>
               </ul>
               <p>No vendemos tus datos.</p>
+              <AdsPrivacy />
               <h3>Cuánto tiempo los guardamos</h3>
               <p>
                 El tiempo necesario para entregar tu pedido, responder por la garantía y cumplir

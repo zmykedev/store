@@ -1943,6 +1943,42 @@ progress::-moz-progress-bar {
   }
 }
 
+/* Permiso para medir los anuncios. Va sobre el carro y el botón de WhatsApp, sin taparlos. */
+.consent {
+  position: fixed;
+  right: 28px;
+  bottom: 116px;
+  z-index: 29;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 400px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--pr);
+  background: #fff;
+  box-shadow: 0 10px 28px rgb(18 54 58 / 0.2);
+  font-size: 15px;
+}
+.consent div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.consent button {
+  min-height: 44px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .consent {
+    right: 16px;
+    left: 16px;
+    max-width: none;
+  }
+}
+
 /* Administración */
 .adm {
   display: flex;
