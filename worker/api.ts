@@ -1,5 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types"
 import { admin } from "./admin.ts"
+import { readTerms } from "./settings.ts"
 import { type Line, byId, priceOf, validBag, delivery, total, lineKey } from "../lib/store.ts"
 export type Bindings = {
   DB: D1Database
@@ -129,6 +130,10 @@ export async function api(request: Request, env: Bindings) {
     const method = request.method
     if (method === "POST" && path === "/api/webhook") return await webhook(request, env, url)
     if (path === "/api/admin" || path.startsWith("/api/admin/")) return await admin(request, env, url)
+    if (path === "/api/tienda") {
+      if (method !== "GET") return problem(405)
+      return env.DB ? reply(await readTerms(env.DB)) : problem(503)
+    }
     const owner = request.headers.get("oai-authenticated-user-id")
     if (!owner) return problem(401)
     if (method === "GET" && path === "/api/payment")
