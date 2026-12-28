@@ -37,7 +37,7 @@
     "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/postcss": "^4.2.0",
     "@testing-library/dom": "^10.4.1",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^24",
@@ -45,13 +45,13 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.188.0",
-    "@vitest/coverage-v8": "^4.1.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^28.1.0",
     "prettier": "^3.8.0",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.2.0",
     "typescript": "~5.9.3",
     "vite": "^8.4.6",
-    "vitest": "^4.1.0"
+    "vitest": "^5.1.2"
   }
 }
