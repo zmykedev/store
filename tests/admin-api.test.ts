@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { PGlite } from "@electric-sql/pglite"
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest"
 import { migrate } from "@/scripts/migrations.mjs"
 import { database } from "@/scripts/server.mjs"
 import { api, type Bindings } from "@/worker/api"
@@ -101,4 +101,31 @@ it("queda cerrada si falta configurarla o si la contraseña es corta", async () 
 it("en desarrollo, sin https, la cookie no exige conexión segura", async () => {
   const response = await send("/login", "POST", good, {}, "http://localhost:3000")
   expect(response.headers.get("set-cookie")).not.toContain("Secure")
+})
+it("acepta la contraseña aunque se haya pegado con espacios alrededor", async () => {
+  env.ADMIN_PASSWORD = good.password + "\n"
+  expect((await send("/login", "POST", good)).status).toBe(200)
+  expect((await send("/login", "POST", { ...good, password: ` ${good.password} ` })).status).toBe(200)
+  expect((await send("/login", "POST", { ...good, password: "una-clave larga" })).status).toBe(401)
+})
+it("dice qué falta: la base, el acceso, las tablas o la conexión", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {})
+  const reasons = async () => [
+    (await (await send("")).json()).reason,
+    (await (await send("/login", "POST", good)).json()).reason,
+  ]
+  const ready = env
+  env = { ...ready, DB: undefined } as unknown as Bindings
+  expect(await reasons()).toEqual(["base", "base"])
+  env = { ...ready, ADMIN_PASSWORD: "corta" }
+  expect(await reasons()).toEqual(["acceso", "acceso"])
+  const empty = new PGlite()
+  env = { ...ready, DB: database(empty) as unknown as Bindings["DB"] }
+  expect(await reasons()).toEqual(["tablas", "tablas"])
+  await empty.close()
+  const down = { query: () => Promise.reject(new Error("clave secreta")) }
+  env = { ...ready, DB: database(down) as unknown as Bindings["DB"] }
+  expect(await reasons()).toEqual(["conexion", "conexion"])
+  expect(await (await send("")).text()).not.toContain("secreta")
+  expect(log).toHaveBeenCalled()
 })

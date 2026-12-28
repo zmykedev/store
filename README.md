@@ -35,7 +35,7 @@ El checkout está en modo de demostración, sin cobro ni pedido real. El código
 - Health check path: `/api/health` (indica también si la base de datos responde)
 - Variable de entorno `DATABASE_URL`: la «Internal Database URL» de la base Postgres de Render. Sin ella, la tienda funciona sin base de datos.
 
-- Variables `ADMIN_EMAIL` y `ADMIN_PASSWORD`: acceso a `/admin/`. La contraseña necesita al menos 12 caracteres; cambiarla cierra todas las sesiones.
+- Variables `ADMIN_EMAIL` y `ADMIN_PASSWORD`: acceso a `/admin/`. La contraseña necesita al menos 12 caracteres; cambiarla cierra todas las sesiones. Se escriben sin comillas: Render las tomaría como parte del valor.
 
 `npm run start` no crea tablas. Para crearlas o actualizarlas, ejecuta `npm run migrate` con la misma `DATABASE_URL`. En un servicio gratuito, que no tiene consola, el start command puede ser `npm run migrate && npm run start`; en uno de pago, `npm run migrate` va como pre-deploy command.
 
