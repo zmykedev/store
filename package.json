@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --experimental-strip-types scripts/dev.mjs",
     "build": "next build --turbopack && vite build",
+    "start": "node scripts/start.mjs",
     "check": "tsc --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=coverage/tests.json && node scripts/quality.mjs",
@@ -23,6 +24,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^0.577.0",
     "next": "^16.2.2",
+    "pg": "^8.23.1",
     "react": "~19.2.4",
     "react-dom": "~19.2.4",
     "tailwind-merge": "^3.5.0",
@@ -37,6 +39,7 @@
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^24",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.183.0",
