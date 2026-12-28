@@ -13,7 +13,7 @@ npm run build
 El catálogo se abre en / y el tablero de tareas en /avance/.
 React 19, Next.js App Router con Turbopack, TypeScript, Tailwind, shadcn/ui y Base UI. Vite empaqueta el Worker y los recursos generados por Next.
 
-El catálogo real inicia vacío; el usuario puede activar el catálogo de demostración desde la portada. Los datos de ejemplo se declaran en lib/demo-catalog.ts; sus imágenes, nombres, características y precios son ejemplos ilustrativos, no inventario real. Los modelos 3D son aproximaciones paramétricas originales. La bolsa y los favoritos usan almacenamiento local; las tareas del proyecto se guardan por cuenta en D1.
+La portada muestra directamente el catálogo de demostración, y las preguntas frecuentes aclaran que los precios e imágenes son ilustrativos. El registro también es una demostración: valida los datos en el navegador, no crea cuentas en un servidor y descarta la contraseña. Los datos de ejemplo se declaran en lib/demo-catalog.ts; sus imágenes, nombres, características y precios son ejemplos ilustrativos, no inventario real. Los modelos 3D son aproximaciones paramétricas originales. La bolsa y los favoritos usan almacenamiento local; las tareas del proyecto se guardan por cuenta en D1.
 
 ## Pagos
 El checkout está en modo de demostración, sin cobro ni pedido real. El código heredado admite integración de sandbox con Mercado Pago mediante configuración exclusiva de servidor. No introducir datos financieros en esta vista previa. Antes de lanzamiento comercial se debe definir inventario real, despacho, permisos, políticas de compra, verificación de stock y migración segura del pago.

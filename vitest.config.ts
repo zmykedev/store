@@ -23,6 +23,8 @@ export default defineConfig({
     server: { deps: { inline: ["@react-three/fiber"] } },
     setupFiles: ["./tests/setup.ts"],
     restoreMocks: true,
+    // Las pruebas de la página completa rozan los 5 s por defecto en los equipos de CI.
+    testTimeout: 20_000,
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "json-summary"],

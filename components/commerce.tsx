@@ -1,297 +1,237 @@
-import { useEffect, useState, lazy, Suspense } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import {
-  Box,
-  Check,
-  ChevronDown,
-  Heart,
-  Image as Photo,
-  Lock,
-  Minus,
-  Plus,
-  ShoppingBag,
-  Trash2,
-  Truck,
-} from "lucide-react"
-import {
+  FREE_FROM,
+  MAX,
   byId,
   delivery,
   imageOf,
   lineKey,
-  MAX,
   money,
   subtotal,
   total,
+  type Account,
+  type AccountErrors,
   type Line,
-  type Product,
 } from "@/lib/store"
-import { Like, type SaveProps } from "./catalog"
-import { Button } from "./ui/button"
-const Viewer = lazy(() => import("./three/viewer"))
-export function Detail({
-  product: p,
-  start3D,
-  add,
-  bag,
-  ...like
-}: { product: Product; start3D: boolean; add: (line: Line) => void; bag: Line[] } & SaveProps) {
-  const [size, setSize] = useState(p.sizes.length === 1 ? p.sizes[0] : "")
-  const [model, show] = useState(start3D)
-  const [error, flag] = useState(false)
-  const line = { id: p.id, size, quantity: 1 }
-  const current = bag.find((l) => lineKey(l) === lineKey(line))
-  const full = current ? current.quantity === MAX : bag.length >= 25
+import { RegionOptions } from "./catalog"
+
+export type FormProps = {
+  form: Account
+  errors: AccountErrors
+  busy: boolean
+  change: (key: keyof Account, value: string) => void
+  submit: () => void
+}
+const fields = [
+  { key: "nombre", label: "Nombre", autoComplete: "name" },
+  { key: "correo", label: "Correo", autoComplete: "email", inputMode: "email" },
+  { key: "region", label: "Región" },
+  { key: "clave", label: "Contraseña", autoComplete: "new-password", type: "password" },
+] as const
+export function RegisterForm({ form, errors, busy, change, submit }: FormProps) {
+  const send = (e: FormEvent) => {
+    e.preventDefault()
+    submit()
+  }
   return (
-    <div className="detail">
-      <div className="visual">
-        {model ? (
-          <Suspense
-            fallback={
-              <div className="loading" role="status">
-                Cargando modelo…
-              </div>
-            }
-          >
-            <Viewer product={p} />
-          </Suspense>
-        ) : (
-          <img src={imageOf(p)} alt={p.name + " en " + p.color} />
-        )}
-        {p.shape && (
-          <button className="view-mode" onClick={() => show(!model)}>
-            {model ? (
-              <>
-                <Photo size={17} />
-                Ver foto
-              </>
-            ) : (
-              <>
-                <Box size={18} />
-                Ver en 3D
-              </>
-            )}
-          </button>
-        )}
-      </div>
-      <div className="buy">
-        <div className="tone-label">
-          <span>
-            <i style={{ background: p.hex }} />
-            {p.color} · {p.cut}
-          </span>
-          <Like product={p} {...like} />
+    <form className="form" onSubmit={send} autoComplete="on" noValidate>
+      {fields.map(({ key, label, ...input }) => (
+        <label className="fld" key={key}>
+          <span>{label}</span>
+          {key === "region" ? (
+            <select
+              name={key}
+              value={form.region}
+              aria-invalid={!!errors.region}
+              onChange={(e) => change(key, e.target.value)}
+            >
+              <RegionOptions />
+            </select>
+          ) : (
+            <input
+              {...input}
+              name={key}
+              value={form[key]}
+              aria-invalid={!!errors[key]}
+              onChange={(e) => change(key, e.target.value)}
+            />
+          )}
+          {errors[key] && (
+            <span className="err" role="alert">
+              {errors[key]}
+            </span>
+          )}
+        </label>
+      ))}
+      <button type="submit" className="go press" aria-busy={busy}>
+        {busy ? "Creando cuenta…" : "Crear cuenta"}
+      </button>
+    </form>
+  )
+}
+export function Register({ user, ...form }: FormProps & { user: string }) {
+  return (
+    <section id="registro" className="regf">
+      <div className="w reg">
+        <div>
+          <h2>Regístrate y compra.</h2>
+          <p>Con tu cuenta terminas la compra. Pedimos cuatro datos.</p>
         </div>
-        <h2>{p.name}</h2>
-        <strong className="price">{money(p.price)} CLP</strong>
-        <p>{p.description}</p>
-        <fieldset>
-          <legend>Variante</legend>
-          <div className="sizes">
-            {p.sizes.map((s) => (
-              <button
-                key={s}
-                aria-pressed={s === size}
-                onClick={() => {
-                  setSize(s)
-                  flag(false)
-                }}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        {error && <p role="alert">Selecciona una variante para continuar.</p>}
-        {full && <p role="alert">Alcanzaste el límite para este carrito.</p>}
-        <Button className="action" disabled={full} onClick={() => (size ? add(line) : flag(true))}>
-          <ShoppingBag />
-          Agregar al carrito
-        </Button>
-        <details>
-          <summary>
-            Especificaciones <ChevronDown />
-          </summary>
-          <p>{p.fabric}</p>
-        </details>
-        <details>
-          <summary>
-            Información del producto <ChevronDown />
-          </summary>
-          <p>Variantes disponibles: {p.sizes.join(", ")}. Características orientativas de catálogo.</p>
-        </details>
+        <div className="sheet">
+          {user ? (
+            <div className="pcol">
+              <h3>Hola, {user}.</h3>
+              <p>Tu cuenta está lista. Ya puedes comprar.</p>
+              <a className="go press" href="#productos">
+                Ver productos
+              </a>
+            </div>
+          ) : (
+            <RegisterForm {...form} />
+          )}
+        </div>
       </div>
-    </div>
-  )
-}
-export function Empty({ favorites = false, browse }: { favorites?: boolean; browse: () => void }) {
-  const Icon = favorites ? Heart : ShoppingBag
-  return (
-    <div className="empty">
-      <Icon size={34} strokeWidth={1.5} />
-      <p>{favorites ? "Todavía no guardaste productos." : "Tu carrito está vacío."}</p>
-      <Button className="action" onClick={browse}>
-        Explorar catálogo
-      </Button>
-    </div>
-  )
-}
-export function Totals({ bag }: { bag: Line[] }) {
-  return (
-    <div className="totals">
-      <div>
-        Subtotal<span>{money(subtotal(bag))}</span>
-      </div>
-      <div>
-        Envío estimado<span>{delivery(bag) ? money(delivery(bag)) : "Gratis"}</span>
-      </div>
-      <div>
-        Total<span>{money(total(bag))} CLP</span>
-      </div>
-    </div>
+    </section>
   )
 }
 export function Bag({
   bag,
   update,
   proceed,
-  browse,
+  registered,
 }: {
   bag: Line[]
   update: (line: Line, n: number) => void
   proceed: () => void
-  browse: () => void
+  registered: boolean
 }) {
-  if (!bag.length) return <Empty browse={browse} />
+  if (!bag.length) return <p>Tu carrito está vacío. Agrega un producto y vuelve para comprar.</p>
+  const sub = subtotal(bag)
+  const cost = delivery(bag)
   return (
-    <>
-      <p className="shipping">
-        <Truck size={20} />
-        {delivery(bag)
-          ? "Te faltan " + money(80000 - subtotal(bag)) + " para envío gratis."
-          : "Tu envío es gratis."}
-      </p>
+    <div className="pcol">
       {bag.map((line) => {
         const product = byId(line.id)!
         return (
-          <div className="bag-row" key={lineKey(line)}>
-            <div className="thumb">
-              <img alt="" src={imageOf(product)} />
-            </div>
-            <div>
+          <div className="line" key={lineKey(line)}>
+            <img src={imageOf(product)} alt="" />
+            <div className="lname">
               <b>{product.name}</b>
-              <small>
-                {product.color} · {line.size}
-              </small>
-              <div className="stepper">
-                <button
-                  aria-label={"Quitar unidad de " + product.name}
-                  disabled={line.quantity === 1}
-                  onClick={() => update(line, line.quantity - 1)}
-                >
-                  <Minus size={15} />
-                </button>
-                <span>{line.quantity}</span>
-                <button
-                  aria-label={"Sumar unidad de " + product.name}
-                  disabled={line.quantity === MAX}
-                  onClick={() => update(line, line.quantity + 1)}
-                >
-                  <Plus size={15} />
-                </button>
-              </div>
+              <span>{line.size}</span>
+              <b>{money(line.quantity * product.price)}</b>
             </div>
-            <div>
-              <strong>{money(line.quantity * product.price)}</strong>
+            <div className="qty">
               <button
-                className="icon"
-                aria-label={"Eliminar " + product.name}
-                onClick={() => update(line, 0)}
+                type="button"
+                aria-label={"Quitar uno: " + product.name}
+                onClick={() => update(line, line.quantity - 1)}
               >
-                <Trash2 />
+                −
+              </button>
+              <span>{line.quantity}</span>
+              <button
+                type="button"
+                aria-label={"Agregar uno: " + product.name}
+                disabled={line.quantity === MAX}
+                onClick={() => update(line, line.quantity + 1)}
+              >
+                +
               </button>
             </div>
           </div>
         )
       })}
-      <Totals bag={bag} />
-      <Button className="action" onClick={proceed}>
-        Finalizar compra
-      </Button>
-      <button className="text-link" onClick={browse}>
-        Seguir comprando
+      <div>
+        <p className="mis">
+          {cost ? "Te faltan " + money(FREE_FROM - sub) + " para el envío gratis." : "Tu envío es gratis."}
+        </p>
+        <div className="meter">
+          <i style={{ transform: "scaleX(" + Math.min(1, sub / FREE_FROM) + ")" }} />
+        </div>
+      </div>
+      <div className="sum">
+        <span>Subtotal</span>
+        <span>{money(sub)}</span>
+      </div>
+      <div className="sum">
+        <span>Envío</span>
+        <span>{cost ? money(cost) : "Gratis"}</span>
+      </div>
+      <div className="sum tot">
+        <span>Total</span>
+        <span>{money(total(bag))}</span>
+      </div>
+      <button type="button" className="go press" onClick={proceed}>
+        {registered ? "Ir a pagar" : "Registrarse y comprar"}
       </button>
-    </>
+    </div>
   )
 }
-export function Checkout({ bag, back }: { bag: Line[]; back: () => void }) {
-  const [state, set] = useState<"idle" | "loading" | "preview" | "error" | "finished">("idle")
-  const submit = async () => {
+/** El servidor responde con una vista previa o con la URL de Mercado Pago (entorno de prueba). */
+export function Checkout({
+  bag,
+  region,
+  mail,
+  done,
+}: {
+  bag: Line[]
+  region: string
+  mail: string
+  done: () => void
+}) {
+  const [state, set] = useState<"idle" | "loading" | "error">("idle")
+  const request = useRef<AbortController>(null)
+  useEffect(() => () => request.current?.abort(), [])
+  const pay = async () => {
+    if (state === "loading") return
+    const controller = (request.current = new AbortController())
     set("loading")
     try {
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items: bag }),
+        signal: controller.signal,
       })
+      if (controller.signal.aborted) return
+      // Sin el Worker (p. ej. solo páginas estáticas en Netlify) no hay cobro posible: termina la demostración.
+      if (response.status === 404) return done()
       const data = await response.json()
-      if (response.ok && data.preview) {
-        set("preview")
-        return
-      }
-      if (response.ok && data.url) {
-        window.location.assign(data.url)
-        return
-      }
+      if (controller.signal.aborted) return
+      if (response.ok && data.preview) return done()
+      if (response.ok && data.url) return window.location.assign(data.url)
       set("error")
     } catch {
-      set("error")
+      if (!controller.signal.aborted) set("error")
     }
   }
-  if (state === "finished")
-    return (
-      <div className="empty">
-        <Check size={38} />
-        <h3>Simulación completada</h3>
-        <p>El carrito sigue guardado. No se hizo ningún cobro ni se generó un pedido.</p>
-        <Button className="action" onClick={back}>
-          Volver al carrito
-        </Button>
-      </div>
-    )
   return (
-    <div className="checkout">
-      <p className="shipping">
-        <Lock size={18} />
-        Mercado Pago · Entorno de prueba
-      </p>
-      {bag.map((line) => (
-        <div className="summary-row" key={lineKey(line)}>
-          {byId(line.id)!.name} · {line.size}
-          <span>× {line.quantity}</span>
-        </div>
-      ))}
-      <Totals bag={bag} />
-      <p className="sub">Vista previa de compra. Los productos y el envío son de muestra.</p>
+    <div className="pcol">
+      <div className="sum">
+        <span>Envío a</span>
+        <span>{region}</span>
+      </div>
+      <div className="sum">
+        <span>Correo</span>
+        <span>{mail}</span>
+      </div>
+      <div className="sum">
+        <span>Medio de pago</span>
+        <span>Ejemplo, por definir</span>
+      </div>
+      <div className="sum tot">
+        <span>Total</span>
+        <span>{money(total(bag))}</span>
+      </div>
       {state === "error" && (
-        <p role="alert">No pudimos conectar al servicio de pagos. Vuelve a intentarlo.</p>
+        <p role="alert" className="err">
+          No pudimos conectar al servicio de pagos. Vuelve a intentarlo.
+        </p>
       )}
-      {state === "preview" ? (
-        <>
-          <p role="status">
-            Mercado Pago aún no tiene credenciales de prueba. Puedes simular el último paso sin ingresar
-            datos.
-          </p>
-          <Button className="action" onClick={() => set("finished")}>
-            Simular compra sin cobro
-          </Button>
-        </>
-      ) : (
-        <Button className="action" onClick={submit} disabled={state === "loading"}>
-          {state === "loading" ? "Verificando…" : "Continuar con Mercado Pago"}
-        </Button>
-      )}
-      <button className="text-link" onClick={back}>
-        Volver al carrito
+      <button type="button" className="go press" aria-busy={state === "loading"} onClick={pay}>
+        {state === "loading" ? "Procesando…" : "Confirmar compra de ejemplo"}
       </button>
+      <p className="note">Es una demostración: no se cobra nada.</p>
     </div>
   )
 }
@@ -316,11 +256,11 @@ export function PaymentResult({ back }: { back: () => void }) {
       .catch(() => set("No se pudo verificar el estado del pago."))
   }, [])
   return (
-    <div className="empty">
+    <div className="pcol">
       <p role="status">{message}</p>
-      <Button className="action" onClick={back}>
+      <button type="button" className="go press" onClick={back}>
         Volver a la tienda
-      </Button>
+      </button>
     </div>
   )
 }
