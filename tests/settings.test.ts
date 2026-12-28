@@ -154,7 +154,7 @@ it("cobra el envío según la región y el subtotal", () => {
   expect(shippingFor(49999, "Magallanes", { shipping })).toBe(9000)
   expect(shippingFor(50000, "Magallanes", { shipping })).toBe(0)
   expect(shippingFor(900000, "", { shipping: { ...shipping, freeFrom: null } })).toBe(4000)
-  expect(deliveryTime(shipping)).toBe("entre 5 y 15 días hábiles")
+  expect(deliveryTime(shipping)).toBe("5 a 15 días hábiles")
   expect(deliveryTime({ ...shipping, minDays: 1, maxDays: 1 })).toBe("1 día hábil")
   expect(deliveryTime({ ...shipping, minDays: 3, maxDays: 3 })).toBe("3 días hábiles")
 })

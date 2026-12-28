@@ -8,7 +8,12 @@ function answers(...list: [number, unknown?][]) {
     if (!status) throw new TypeError("sin conexión")
     return Response.json(data, { status })
   })
-  vi.stubGlobal("fetch", mock)
+  // El panel también lee los datos de la tienda; se prueban en tests/terms.test.tsx.
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    url === "/api/admin/settings"
+      ? Promise.resolve(Response.json({}, { status: 500 }))
+      : mock(url, init),
+  )
   return mock
 }
 const totals = { products: 3, orders: 0 }
@@ -67,12 +72,12 @@ it.each([
   expect(screen.queryByLabelText("Correo")).toBeNull()
 })
 it("permite reintentar si falla la lectura", async () => {
-  answers([502], [0], [200, totals])
+  const mock = answers([502], [0], [200, totals])
   render(<AdminPage />)
   const retry = () => fireEvent.click(screen.getByRole("button", { name: "Reintentar" }))
   await screen.findByText(/No pudimos leer/)
   retry()
-  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+  await vi.waitFor(() => expect(mock).toHaveBeenCalledTimes(2))
   await screen.findByText(/No pudimos leer/)
   retry()
   expect(await screen.findByText("Pedidos guardados")).toBeVisible()

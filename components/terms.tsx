@@ -1,7 +1,16 @@
 "use client"
 import { useEffect, useState } from "react"
 import { MessageCircle } from "lucide-react"
-import { HOURS, POLICIES, noTerms, whatsappLink, type Terms } from "@/lib/terms"
+import { money } from "@/lib/store"
+import {
+  HOURS,
+  POLICIES,
+  deliveryTime,
+  noTerms,
+  shippingFor,
+  whatsappLink,
+  type Terms,
+} from "@/lib/terms"
 
 let request: Promise<Terms> | undefined
 /** Una sola petición por página, compartida por todos los componentes. Sin servidor, no hay condiciones. */
@@ -32,6 +41,41 @@ export function useTerms() {
     }
   }, [])
   return terms
+}
+/** Costo del envío para la ficha de un producto. */
+export function ShippingFact({ region }: { region: string }) {
+  const shipping = useTerms()?.shipping
+  if (!shipping)
+    return (
+      <p>
+        <b>Envío a todo Chile</b>
+        Publicaremos el costo antes de abrir las ventas.
+      </p>
+    )
+  // Con precios distintos y sin región elegida, el general podría no ser el que paga este cliente.
+  const varies = !region && Object.values(shipping.regions).some((price) => price !== shipping.price)
+  return (
+    <p>
+      <b>
+        Envío a {region || "todo Chile"}: {varies && "desde "}
+        {money(
+          region
+            ? shippingFor(-1, region, { shipping })!
+            : Math.min(shipping.price, ...Object.values(shipping.regions)),
+        )}
+      </b>
+      {shipping.freeFrom !== null && `Gratis en compras desde ${money(shipping.freeFrom)}.`}
+    </p>
+  )
+}
+export function DeliveryFact() {
+  const shipping = useTerms()?.shipping
+  return (
+    <p>
+      <b>{shipping ? "Llega en " + deliveryTime(shipping) : "Producto importado"}</b>
+      {shipping ? "Es un producto importado." : "Publicaremos el plazo antes de abrir las ventas."}
+    </p>
+  )
 }
 export function WhatsAppButton() {
   const number = useTerms()?.whatsapp

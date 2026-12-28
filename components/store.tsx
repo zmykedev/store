@@ -1,20 +1,10 @@
 "use client"
 import { useState } from "react"
 import { byId, products } from "@/lib/store"
-import {
-  Categories,
-  Detail,
-  Faq,
-  Footer,
-  Header,
-  Hero,
-  Products,
-  Sets,
-  Shipping,
-  type Tab,
-} from "./catalog"
+import { Categories, Detail, Faq, Header, Hero, Products, Sets, Shipping, type Tab } from "./catalog"
 import { Register } from "./commerce"
 import { Purchase, useShop } from "./shop"
+import { Footer } from "./terms"
 export function Store() {
   const shop = useShop()
   const { account, add, bag, form, formProps, likes, openAccount, openBag, save, update, user } = shop
@@ -64,7 +54,10 @@ export function Store() {
         <Register user={user} {...formProps} />
         <Faq />
       </main>
-      <Footer />
+      <Footer>
+        <a href="#envio">Envío</a>
+        <a href="/avance/">Plan del MVP</a>
+      </Footer>
       <Purchase shop={shop} />
     </div>
   )

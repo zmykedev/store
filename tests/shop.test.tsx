@@ -88,7 +88,10 @@ describe("Viaje de compra", () => {
     await close()
   })
   it("registra desde la sección sin abrir un panel", async () => {
+    const shipping = { price: 4000, freeFrom: null, regions: {}, minDays: 5, maxDays: 15 }
+    network({ shipping })
     render(<Home />)
+    await screen.findByText("El envío cuesta $4.000 a todo Chile.")
     fill(registerForm())
     fireEvent.click(registerForm().getByRole("button", { name: "Crear cuenta" }))
     expect(await screen.findByText("Hola, Ana.", {}, { timeout: 2000 })).toBeVisible()

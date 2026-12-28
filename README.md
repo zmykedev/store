@@ -25,6 +25,14 @@ Desde el panel se pueden agregar HU propias (códigos `N-`) y cambiar estados. E
 
 Una página nueva necesita también su ruta en `worker/index.ts`.
 
+## Condiciones de la tienda
+WhatsApp, datos del vendedor, envío, devoluciones y cuenta bancaria se escriben en `/admin/`, en «Datos de la tienda», y se guardan en la tabla `store_settings`. No van en el código, porque el repositorio es público.
+
+- `GET /api/tienda` publica todo menos la cuenta bancaria, que solo lee la administración.
+- Mientras falte un dato, la tienda y `/politicas/` dicen que se publicará, en vez de prometerlo.
+- `lib/terms.ts` calcula el envío (`shippingFor`) y guarda el horario, los 10 días de devolución y los 6 meses de garantía.
+- El texto de las políticas está en `components/policies.tsx`.
+
 ## Pagos
 El checkout está en modo de demostración, sin cobro ni pedido real. El código heredado admite integración de sandbox con Mercado Pago mediante configuración exclusiva de servidor. No introducir datos financieros en esta vista previa. Antes de lanzamiento comercial se debe definir inventario real, despacho, permisos, políticas de compra, verificación de stock y migración segura del pago.
 
