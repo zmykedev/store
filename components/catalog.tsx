@@ -1,451 +1,440 @@
-import { useRef, useState } from "react"
-import { Popover } from "@base-ui/react/popover"
+import { Suspense, lazy, useState } from "react"
+import { Box, Image as Photo } from "lucide-react"
+import { Logo } from "./brand"
 import {
-  Box,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Heart,
-  Menu,
-  Plus,
-  Search,
-  ShoppingBag,
-  SlidersHorizontal,
-} from "lucide-react"
-import { Logo, Mark, Spark } from "./brand"
-import {
-  products,
+  FREE_FROM,
+  SHIPPING,
   byId,
-  money,
-  imageOf,
-  looks,
+  canAdd,
   categories,
-  defaults,
+  defaultLine,
+  imageOf,
+  money,
+  products,
+  regions,
   selectProducts,
-  sizes,
+  sets,
   sorts,
   type Category,
-  type Filters,
+  type Line,
   type Product,
+  type Sort,
 } from "@/lib/store"
-import { Button } from "./ui/button"
+const Viewer = lazy(() => import("./three/viewer"))
+export type Tab = Category | "Favoritos"
+const tabs: Tab[] = [...categories, "Favoritos"]
+const altOf = (p: Product) => p.name + ", " + p.color.toLowerCase()
+const plural = (n: number) => n + (n === 1 ? " producto" : " productos")
 
-export type Panel =
-  | "bag"
-  | "search"
-  | "likes"
-  | "menu"
-  | "filters"
-  | "lookbook"
-  | "brand"
-  | "shipping"
-  | "returns"
-  | "checkout"
-  | "payment"
-export type OpenProduct = (product: Product, model?: boolean) => void
-export type SaveProps = { likes: string[]; save: (id: string) => void }
-type Browse = (category: Category) => void
-type Open = (panel: Panel) => void
 export function Header({
   quantity,
-  likeCount,
-  browse,
-  open,
+  account,
+  openAccount,
+  openBag,
 }: {
   quantity: number
-  likeCount: number
-  browse: Browse
-  open: Open
+  account: string
+  openAccount: () => void
+  openBag: () => void
 }) {
-  const [expanded, expand] = useState(false)
   return (
-    <header className="top">
-      <a className="skip" href="#coleccion">
-        Saltar al catálogo
-      </a>
-      <button className="mobile-only icon" onClick={() => open("menu")} aria-label="Abrir menú">
-        <Menu />
-      </button>
-      <Logo />
+    <header className="w head">
+      <Logo href="#inicio" />
       <nav aria-label="Principal">
-        <a href="#inicio" aria-current="page">
-          Inicio
-        </a>
-        <Popover.Root open={expanded} onOpenChange={expand}>
-          <Popover.Trigger className="shop-trigger">
-            Tienda <ChevronDown size={16} />
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner sideOffset={18} className="popover">
-              <Popover.Popup className="category-menu">
-                {categories.map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => {
-                      expand(false)
-                      browse(c)
-                    }}
-                  >
-                    {c === "Todo" ? "Ver todo" : c}
-                  </button>
-                ))}
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
-        <button onClick={() => open("lookbook")}>Inspiración</button>
-        <button onClick={() => open("brand")}>Nosotros</button>
+        <a href="#productos">Productos</a>
+        <a href="#envio">Envío</a>
+        <a href="#preguntas">Preguntas</a>
       </nav>
-      <div className="tools">
-        <button className="icon" aria-label="Buscar productos" onClick={() => open("search")}>
-          <Search />
+      <div className="acts">
+        <button type="button" className="press ghost" onClick={openAccount}>
+          {account}
         </button>
         <button
-          className="icon heart-head"
-          aria-label={"Favoritos (" + likeCount + ")"}
-          onClick={() => open("likes")}
+          type="button"
+          className="press dark"
+          aria-label={"Abrir carrito, " + plural(quantity)}
+          onClick={openBag}
         >
-          <Heart />
-          {likeCount > 0 && <span />}
-        </button>
-        <button
-          className="icon bag-head"
-          aria-label={"Carrito (" + quantity + ")"}
-          onClick={() => open("bag")}
-        >
-          <ShoppingBag />
-          <span>{quantity}</span>
+          Carrito {quantity}
         </button>
       </div>
     </header>
   )
 }
-export function MenuContent({
-  open,
-  browse,
-  likeCount,
-}: {
-  open: Open
-  browse: Browse
-  likeCount: number
-}) {
+export function Hero({ account, openAccount }: { account: string; openAccount: () => void }) {
   return (
-    <div className="menu-content">
-      {categories.map((c) => (
-        <button key={c} onClick={() => browse(c)}>
-          {c === "Todo" ? "Toda la tienda" : c}
+    <section id="inicio" className="w hero">
+      <h1>Todo en un solo lugar.</h1>
+      <p>
+        Tecnología, hogar y esenciales para cada día.
+        <br />
+        Compra desde cualquier región de Chile.
+      </p>
+      <div className="cta-row">
+        <a className="go press" href="#productos">
+          Ver productos
+        </a>
+        <button type="button" className="press line2" onClick={openAccount}>
+          {account}
         </button>
-      ))}
-      <button onClick={() => open("likes")}>Favoritos ({likeCount})</button>
-      <button onClick={() => open("lookbook")}>Inspiración</button>
-      <button onClick={() => open("brand")}>Nosotros</button>
-    </div>
-  )
-}
-export function Hero({ browse, view, demo }: { browse: Browse; view: OpenProduct; demo: boolean }) {
-  const [index, change] = useState(0)
-  const start = useRef(0)
-  const look = looks[index]
-  const slide = (step: number) => change((i) => (i + step + looks.length) % looks.length)
-  return (
-    <section
-      className={"hero scene-" + look.id}
-      aria-label="Campañas"
-      aria-roledescription="carrusel"
-      onTouchStart={(e) => {
-        start.current = e.touches[0].clientX
-      }}
-      onTouchEnd={(e) => {
-        const dx = e.changedTouches[0].clientX - start.current
-        if (Math.abs(dx) > 65) slide(dx < 0 ? 1 : -1)
-      }}
-    >
+      </div>
       <img
-        className="campaign"
-        key={look.id}
-        src={"/images/look-" + look.id + ".webp"}
-        alt={look.alt}
+        className="heroimg"
+        src="/images/audio-pro.webp"
+        width="976"
+        height="972"
         fetchPriority="high"
+        alt="Audífonos inalámbricos color grafito"
       />
-      <div className="hero-copy">
-        <div className="eyebrow">
-          <Mark /> PREMIUM STORE MAX
-        </div>
-        <h1 aria-live="polite" key={index}>
-          {look.lines[0]}
-          <br />
-          <span>
-            {look.lines[1]}
-
-          </span>
-        </h1>
-        <p className="hero-subtitle">Tecnología, hogar y esenciales para cada día.</p>
-        <Button className="cta" onClick={() => browse("Todo")}>
-          {demo ? "Explorar catálogo" : "Explorar catálogo de muestra"}
-        </Button>
-      </div>
-      <div className="carousel-controls">
-        <button className="circle" onClick={() => slide(-1)} aria-label="Campaña anterior">
-          <ChevronLeft />
-        </button>
-        <button className="circle" onClick={() => slide(1)} aria-label="Campaña siguiente">
-          <ChevronRight />
-        </button>
-        <div className="counter">
-          <span>0{index + 1}</span>
-          <div>
-            <i style={{ width: ((index + 1) * 100) / looks.length + "%" }} />
-          </div>
-          0{looks.length}
-        </div>
-      </div>
-      <button className="model-link" onClick={() => view(byId(look.id)!, true)}>
-        <Box size={20} strokeWidth={1.6} />
-        {demo ? "Ver en 3D" : "Ver muestra 3D"}
-      </button>
     </section>
   )
 }
-export function Like({ product, likes, save }: { product: Product } & SaveProps) {
-  const active = likes.includes(product.id)
+export function Categories({ pick }: { pick: (category: Category) => void }) {
   return (
-    <button
-      type="button"
-      onClick={() => save(product.id)}
-      aria-label={"Favorito · " + product.name}
-      aria-pressed={active}
-      className="icon like"
-    >
-      <Heart fill={active ? "currentColor" : "none"} />
-    </button>
-  )
-}
-type Cards = { items: Product[]; view: OpenProduct } & SaveProps
-export function Results({ items, view, ...like }: Cards) {
-  return (
-    <div className="results">
-      {items.map((p) => (
-        <div className="product-row" key={p.id}>
-          <button onClick={() => view(p)}>
-            <span className="thumb">
-              <img src={imageOf(p)} alt="" />
-            </span>
-            <span>
-              <strong>{p.name}</strong>
-              <small>{p.category} · {p.color}</small>
-              {money(p.price)}
-            </span>
-          </button>
-          <Like product={p} {...like} />
-        </div>
-      ))}
-    </div>
-  )
-}
-export function SearchContent(props: Omit<Cards, "items">) {
-  const [query, setQuery] = useState("")
-  const matches = selectProducts("Todo", defaults, query)
-  return (
-    <>
-      <label className="query">
-        <Search />
-        <input
-          type="search"
-          aria-label="Buscar por nombre o color"
-          placeholder="Buscar por nombre o color"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
-      <p role="status" className="sub">
-        {matches.length
-          ? query
-            ? matches.length + " resultados"
-            : "Todo el catálogo"
-          : "Sin resultados. Prueba con otro nombre o categoría."}
-      </p>
-      <Results items={matches} {...props} />
-    </>
-  )
-}
-type FilterProps = { filters: Filters; apply: (f: Filters) => void }
-export function FilterContent({ filters, apply, category }: FilterProps & { category: Category }) {
-  const [draft, set] = useState(filters)
-  const n = selectProducts(category, draft).length
-  return (
-    <div className="vstack">
-      <fieldset>
-        <legend>Variante</legend>
-        <div className="sizes">
-          {sizes.map((size) => (
-            <button
-              key={size}
-              aria-pressed={draft.size === size}
-              onClick={() => set({ ...draft, size: draft.size === size ? "" : size })}
-            >
-              {size}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <label className="range">
-        Precio máximo <b>{money(draft.max)}</b>
-        <input
-          type="range"
-          min={5000}
-          max={75000}
-          step={1000}
-          value={draft.max}
-          onChange={(e) => set({ ...draft, max: +e.target.value })}
-        />
-      </label>
-      <fieldset>
-        <legend>Ordenar por</legend>
-        {sorts.map((sort) => (
-          <label key={sort} className="option">
-            <input
-              type="radio"
-              name="orden"
-              checked={draft.sort === sort}
-              onChange={() => set({ ...draft, sort })}
-            />
-            {sort}
-          </label>
-        ))}
-      </fieldset>
-      <Button className="action" onClick={() => apply(draft)}>
-        Ver resultados ({n})
-      </Button>
-      <button className="text-link" onClick={() => set(defaults)}>
-        Restablecer filtros
-      </button>
-    </div>
-  )
-}
-export function Collection({
-  category,
-  choose,
-  filters,
-  open,
-  view,
-  clear,
-  ...like
-}: Omit<Cards, "items"> & {
-  category: Category
-  choose: Browse
-  filters: Filters
-  open: Open
-  clear: () => void
-}) {
-  const items = selectProducts(category, filters)
-  const applied =
-    Number(!!filters.size) +
-    Number(filters.max !== defaults.max) +
-    Number(filters.sort !== defaults.sort)
-  return (
-    <section id="coleccion" className="collection" aria-label="Catálogo">
-      <div className="collection-top">
-        <h2>
-          Descubre el catálogo
-          <Spark />
-        </h2>
-        <div className="categories">
-          {categories.map((c) => (
-            <button key={c} aria-pressed={c === category} onClick={() => choose(c)}>
-              {c}
-            </button>
-          ))}
-        </div>
-        <button className="filter" onClick={() => open("filters")}>
-          <SlidersHorizontal size={17} />
-          Filtros{applied > 0 ? " (" + applied + ")" : ""}
-        </button>
+    <section className="w sec">
+      <h2>¿Qué estás buscando?</h2>
+      <div className="cats">
+        {categories
+          .filter((c) => c !== "Todo")
+          .map((c) => {
+            const items = selectProducts(c)
+            return (
+              <a className="cat" href="#productos" key={c} onClick={() => pick(c)}>
+                <img src={imageOf(items[items.length - 1])} alt="" loading="lazy" />
+                <b>{c}</b>
+                <span>{plural(items.length)}</span>
+              </a>
+            )
+          })}
       </div>
-      {!items.length && (
-        <div className="empty">
-          <p>No hay productos con estos filtros.</p>
-          <Button className="action" onClick={clear}>
-            Ver todo
-          </Button>
+    </section>
+  )
+}
+export function Products({
+  tab,
+  pick,
+  query,
+  search,
+  likes,
+  save,
+  bag,
+  add,
+  view,
+}: {
+  tab: Tab
+  pick: (tab: Tab) => void
+  query: string
+  search: (query: string) => void
+  likes: string[]
+  save: (id: string) => void
+  bag: Line[]
+  add: (line: Line) => void
+  view: (id: string) => void
+}) {
+  const [sort, setSort] = useState<Sort>("Destacados")
+  const items =
+    tab === "Favoritos"
+      ? selectProducts("Todo", sort, query).filter((p) => likes.includes(p.id))
+      : selectProducts(tab, sort, query)
+  return (
+    <section id="productos" className="w sec">
+      <div className="bar">
+        <h2>Productos</h2>
+        <div className="tools">
+          <input
+            className="sel"
+            type="search"
+            aria-label="Buscar productos"
+            placeholder="Buscar productos"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          <select
+            className="sel"
+            aria-label="Ordenar productos"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+          >
+            {sorts.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
         </div>
-      )}
+      </div>
+      <div className="tabs" role="group" aria-label="Categorías">
+        {tabs.map((t) => (
+          <button type="button" className="tab" key={t} aria-pressed={t === tab} onClick={() => pick(t)}>
+            {t}
+          </button>
+        ))}
+      </div>
       <div className="products">
-        {items.map((p) => (
-          <article className="card" key={p.id}>
-            <button className="product" onClick={() => view(p)} aria-label={"Ver " + p.name}>
-              <div className="product-image">
-                <img
-                  width="627"
-                  height="627"
-                  loading={products.indexOf(p) < 4 ? "eager" : "lazy"}
-                  src={imageOf(p)}
-                  alt={p.name + " en " + p.color}
-                />
-                <span className="add">
-                  <Plus size={19} />
-                </span>
+        {items.map((p) => {
+          const liked = likes.includes(p.id)
+          const line = defaultLine(p)
+          return (
+            <article className="card" key={p.id}>
+              <div className="tile">
+                <a className="pic" href="#producto" aria-label={"Ver " + p.name} onClick={() => view(p.id)}>
+                  <img src={imageOf(p)} alt={altOf(p)} loading="lazy" />
+                </a>
+                <button
+                  type="button"
+                  className="fav"
+                  aria-pressed={liked}
+                  aria-label={"Favorito: " + p.name}
+                  onClick={() => save(p.id)}
+                >
+                  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" strokeLinejoin="round">
+                    <path d="M12 20.500S3.500 15.600 3.500 9.300A4.700 4.700 0 0 1 12 6.600a4.700 4.700 0 0 1 8.500 2.700c0 6.300-8.500 11.200-8.500 11.200z" />
+                  </svg>
+                </button>
               </div>
               <div className="info">
                 <div>
                   <h3>{p.name}</h3>
-                  <small>{p.category} · {p.color}</small>
+                  <span>{p.color}</span>
+                  <b>{money(p.price)}</b>
                 </div>
-                <strong>{money(p.price)}</strong>
+                <button
+                  type="button"
+                  className="buy press"
+                  aria-label={"Agregar al carrito: " + p.name}
+                  disabled={!canAdd(bag, line)}
+                  onClick={() => add(line)}
+                >
+                  {bag.some((l) => l.id === p.id) ? "Otro más" : "Agregar"}
+                </button>
               </div>
-            </button>
-            <Like product={p} {...like} />
-            {p.shape && (
-              <button
-                className="mini-model"
-                aria-label={"Ver " + p.name + " en 3D"}
-                onClick={() => view(p, true)}
-              >
-                <Box size={16} />
-                3D
-              </button>
-            )}
-          </article>
+            </article>
+          )
+        })}
+      </div>
+      {!items.length && (
+        <div className="none">
+          <p role="status">
+            {tab === "Favoritos" && !query
+              ? "Todavía no guardas favoritos. Toca el corazón de un producto."
+              : "No encontramos ese producto. Prueba con otra palabra."}
+          </p>
+          <button
+            type="button"
+            className="go press"
+            onClick={() => {
+              pick("Todo")
+              search("")
+              setSort("Destacados")
+            }}
+          >
+            Ver todos los productos
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+/** Ficha del producto elegido. Se monta con key={product.id} para reiniciar variante, zoom y 3D. */
+function Sheet({ product: p, bag, add }: { product: Product; bag: Line[]; add: (line: Line) => void }) {
+  const [size, setSize] = useState(p.sizes[0])
+  const line = { id: p.id, size, quantity: 1 }
+  const full = !canAdd(bag, line)
+  return (
+    <div className="dt">
+      <h2>{p.name}</h2>
+      <p>{p.description}</p>
+      <div className="vars" role="group" aria-label="Variante">
+        {p.sizes.map((s) => (
+          <button
+            type="button"
+            className="var press"
+            key={s}
+            aria-pressed={s === size}
+            onClick={() => setSize(s)}
+          >
+            {s}
+          </button>
         ))}
+      </div>
+      <strong className="big">{money(p.price)}</strong>
+      {full && (
+        <p role="alert" className="err">
+          Alcanzaste el límite para este carrito.
+        </p>
+      )}
+      <button type="button" className="go press" disabled={full} onClick={() => add(line)}>
+        Agregar al carrito
+      </button>
+    </div>
+  )
+}
+function Shot({ product: p }: { product: Product }) {
+  const [near, zoom] = useState(false)
+  const [model, show] = useState(false)
+  return (
+    <div className="shot">
+      {model ? (
+        <Suspense
+          fallback={
+            <div className="loading" role="status">
+              Cargando modelo…
+            </div>
+          }
+        >
+          <Viewer product={p} />
+        </Suspense>
+      ) : (
+        <>
+          <img className={near ? "foto cerca" : "foto"} src={imageOf(p)} alt={altOf(p)} />
+          <button type="button" className="zoom press" aria-pressed={near} onClick={() => zoom(!near)}>
+            {near ? "Alejar foto" : "Acercar foto"}
+          </button>
+        </>
+      )}
+      {p.shape && (
+        <button type="button" className="mode press" onClick={() => show(!model)}>
+          {model ? <Photo size={18} /> : <Box size={18} />}
+          {model ? "Ver foto" : "Ver en 3D"}
+        </button>
+      )}
+    </div>
+  )
+}
+export function Detail({
+  product,
+  view,
+  bag,
+  add,
+}: {
+  product: Product
+  view: (id: string) => void
+  bag: Line[]
+  add: (line: Line) => void
+}) {
+  return (
+    <section id="producto" className="w sec det" aria-label="Producto elegido">
+      <div>
+        <Shot key={product.id} product={product} />
+        <div className="thumbs" role="group" aria-label="Elegir producto">
+          {products.map((p) => (
+            <button
+              type="button"
+              className="th"
+              key={p.id}
+              aria-pressed={p.id === product.id}
+              aria-label={"Ver " + p.name}
+              onClick={() => view(p.id)}
+            >
+              <img src={imageOf(p)} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      </div>
+      <Sheet key={product.id} product={product} bag={bag} add={add} />
+    </section>
+  )
+}
+const priceOf = (items: Product[]) => money(items.reduce((sum, p) => sum + p.price, 0))
+export function Sets({ addAll }: { addAll: (lines: Line[]) => void }) {
+  const [home, desk] = [sets.hogar, sets.escritorio].map((ids) => ids.map((id) => byId(id)!))
+  return (
+    <>
+      <section className="w sec hogar">
+        <img
+          src="/images/set-hogar.webp"
+          loading="lazy"
+          alt="Vaso térmico y cesta con mantas junto a una repisa"
+        />
+        <div className="under">
+          <h2>Tu hogar, a tu manera.</h2>
+          <div>
+            <p>Vaso térmico, lámpara LED y cesta organizadora.</p>
+            <button type="button" className="go press" onClick={() => addAll(home.map(defaultLine))}>
+              Agregar los 3 por {priceOf(home)}
+            </button>
+          </div>
+        </div>
+      </section>
+      <section className="w sec esc">
+        <div>
+          <h2>Un escritorio más ordenado.</h2>
+          <ul>
+            {desk.map((p) => (
+              <li key={p.id}>
+                <img src={imageOf(p)} alt="" loading="lazy" />
+                <span>{p.name}</span>
+                <b>{money(p.price)}</b>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="go press" onClick={() => addAll(desk.map(defaultLine))}>
+            Agregar los 3 por {priceOf(desk)}
+          </button>
+        </div>
+        <img
+          className="ph"
+          src="/images/set-escritorio.webp"
+          loading="lazy"
+          alt="Escritorio con teclado, mouse, lámpara y soporte para notebook"
+        />
+      </section>
+    </>
+  )
+}
+export function RegionOptions() {
+  return (
+    <>
+      <option value="">Elige una región</option>
+      {regions.map((r) => (
+        <option key={r}>{r}</option>
+      ))}
+    </>
+  )
+}
+export function Shipping({ region, choose }: { region: string; choose: (region: string) => void }) {
+  return (
+    <section id="envio" className="w sec env">
+      <h2>El envío cuesta {money(SHIPPING)} a todo Chile.</h2>
+      <p>Es gratis en compras desde {money(FREE_FROM)}.</p>
+      <label className="fld">
+        <span>¿A qué región enviamos?</span>
+        <select value={region} onChange={(e) => choose(e.target.value)}>
+          <RegionOptions />
+        </select>
+      </label>
+      <p className="note" role="status">
+        {region ? "Región elegida: " + region + "." : "Vale para Santiago y para todas las regiones."}
+      </p>
+    </section>
+  )
+}
+export function Faq() {
+  return (
+    <section id="preguntas" className="w sec faq">
+      <h2>Antes de comprar</h2>
+      <div>
+        <details open>
+          <summary>¿Puedo cambiar un producto?</summary>
+          <p>La política de cambios y devoluciones se publicará antes de abrir las ventas.</p>
+        </details>
+        <details>
+          <summary>¿Los precios son reales?</summary>
+          <p>No todavía. Es un catálogo de demostración, con imágenes y precios ilustrativos.</p>
+        </details>
+        <details>
+          <summary>¿Ya hacen envíos?</summary>
+          <p>Todavía no se realizan despachos.</p>
+        </details>
       </div>
     </section>
   )
 }
-export function Lookbook({ view }: { view: OpenProduct }) {
+export function Footer() {
   return (
-    <div className="looks">
-      {looks.map((look) => (
-        <button key={look.id} onClick={() => view(byId(look.id)!)}>
-          <img src={"/images/look-" + look.id + ".webp"} alt={look.alt} />
-          <span>{look.title}</span>
-          <small>
-            {byId(look.id)!.name} <Plus size={16} />
-          </small>
-        </button>
-      ))}
-    </div>
-  )
-}
-export function Footer({ open }: { open: Open }) {
-  return (
-    <footer>
-      <div className="foot">
-        <Logo />
-        <span>
-          Tu tienda multicategoría
-          <br />
-          Santiago, Chile
-        </span>
-        <nav aria-label="Información">
-          <button onClick={() => open("brand")}>Nosotros</button>
-          <button onClick={() => open("shipping")}>Envíos</button>
-          <button onClick={() => open("returns")}>Cambios</button>
-          <a href="/avance/">Avance del proyecto</a>
-        </nav>
-      </div>
-      <div className="fine">
-        <span>Premium Store Max © 2026</span>
-        <span>Vista previa privada · CLP</span>
-      </div>
+    <footer className="w foot">
+      <span>Premium Store Max © 2026, Santiago, Chile</span>
+      <a href="#registro">Registrarse</a>
+      <a href="#envio">Envío</a>
+      <a href="/avance/">Avance del proyecto</a>
     </footer>
   )
 }
