@@ -282,16 +282,6 @@ a.buy:hover {
   padding: 10px 0;
   text-decoration: none;
 }
-.acts {
-  display: flex;
-  gap: 8px;
-}
-.acts button {
-  min-height: 46px;
-  padding: 0 18px;
-  border-radius: var(--r);
-  font-weight: 600;
-}
 .hero {
   display: flex;
   flex-direction: column;
@@ -1083,11 +1073,6 @@ a.buy:hover {
   .ico {
     width: 36px;
     height: 36px;
-  }
-  .acts button {
-    padding: 0 0 0 10px;
-    font-size: 15px;
-    white-space: nowrap;
   }
   .hero {
     display: grid;

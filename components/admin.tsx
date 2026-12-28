@@ -131,8 +131,8 @@ function Panel({ totals, left }: { totals: Totals; left: () => void }) {
         <span>Pedidos guardados</span>
         <span>{totals.orders}</span>
       </div>
-      <ProductsAdmin expired={left} />
       <Orders />
+      <ProductsAdmin expired={left} />
       <StoreSettings />
       {failed && (
         <p className="err" role="alert">
