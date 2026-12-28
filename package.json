@@ -15,6 +15,7 @@
     "coverage": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=coverage/tests.json && node scripts/quality.mjs",
     "dev:next": "next dev --turbopack",
     "migrate": "node scripts/migrate.mjs",
+    "restore": "node scripts/restore.mjs",
     "preview": "node --experimental-strip-types scripts/dev.mjs --built"
   },
   "dependencies": {

@@ -100,7 +100,7 @@ export const plan: Story[] = [
     story: "Como dueño, quiero cargar mis productos iniciales, para abrir con el catálogo completo.",
     criteria: ["Todos los productos de apertura tienen foto, precio y stock"],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-09",
@@ -195,7 +195,7 @@ export const plan: Story[] = [
     story: "Como dueño, quiero probar una compra en iPhone y Android, para abrir sin errores.",
     criteria: ["Un pedido completo en cada teléfono, desde el catálogo hasta WhatsApp"],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-18",
@@ -213,7 +213,7 @@ export const plan: Story[] = [
     story: "Como dueño, quiero respaldar productos y pedidos, para recuperarme si algo falla.",
     criteria: ["Plan de pago de la base de datos activo antes de abrir", "Una restauración probada"],
     priority: "alta",
-    status: "todo",
+    status: "doing",
   },
   {
     code: "HU-23",

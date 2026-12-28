@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { money } from "@/lib/store"
+import { Problem, call } from "./admin-api"
+import { Import } from "./import"
 import { shrink } from "./photo"
 
 type Supplier = { url: string; cost: number; minDays: number | null; maxDays: number | null }
@@ -23,26 +25,6 @@ type SavedProduct = {
 }
 type Data = { categories: Category[]; products: SavedProduct[] }
 
-class Problem extends Error {
-  constructor(
-    readonly status: number,
-    message?: string,
-  ) {
-    super(message ?? "No pudimos guardar el cambio. Vuelve a intentarlo.")
-  }
-}
-async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
-  const file = body instanceof Blob
-  const response = await fetch("/api/admin/" + path, {
-    method,
-    cache: "no-store",
-    headers: file || method === "GET" ? {} : { "Content-Type": "application/json" },
-    body: file ? body : body === undefined ? undefined : JSON.stringify(body),
-  }).catch(() => null)
-  if (response?.ok) return (await response.json()) as T
-  const { message } = ((await response?.json().catch(() => null)) ?? {}) as { message?: string }
-  throw new Problem(response?.status ?? 0, message)
-}
 /** Acepta "14.990" y "14990". Lo que no entiende lo envía tal cual, para que el servidor lo rechace. */
 const numberOf = (text: string) => {
   const clean = text.trim().replace(/^\$\s*/, "")
@@ -401,6 +383,13 @@ const summaryOf = (p: SavedProduct) => {
     .filter(Boolean)
     .join(", ")
 }
+/** El stock no se envía: un pedido pudo descontarlo desde que se leyó la lista. */
+const toggle = ({ photos: _, ...p }: SavedProduct) =>
+  call("products", "POST", {
+    ...p,
+    visible: !p.visible,
+    variants: p.variants.map(({ stock: _, ...variant }) => variant),
+  })
 /** Productos y categorías de la tienda. `expired` se llama si la sesión ya no vale. */
 export function ProductsAdmin({ expired }: { expired: () => void }) {
   const [data, setData] = useState<Data | null>(null)
@@ -489,6 +478,14 @@ export function ProductsAdmin({ expired }: { expired: () => void }) {
               <button
                 type="button"
                 className="lnk"
+                aria-label={(p.visible ? "Ocultar " : "Mostrar ") + p.name}
+                onClick={() => run(() => toggle(p))}
+              >
+                {p.visible ? "Ocultar" : "Mostrar"}
+              </button>
+              <button
+                type="button"
+                className="lnk"
                 aria-label={"Editar " + p.name}
                 onClick={() => setEditing(p.id)}
               >
@@ -503,6 +500,7 @@ export function ProductsAdmin({ expired }: { expired: () => void }) {
       <button type="button" className="go press" onClick={() => setEditing("")}>
         Crear producto
       </button>
+      <Import known={data} run={run} />
       <h2>Categorías</h2>
       {data.categories.map((c) => (
         <CategoryRow key={c.id + c.name} category={c} run={run} />

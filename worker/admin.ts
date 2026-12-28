@@ -1,6 +1,7 @@
 import type { Bindings } from "./api"
 import { adminOrders } from "./orders.ts"
 import { readSettings, saveSetting } from "./settings.ts"
+import { backup } from "./backup.ts"
 import { catalogAdmin } from "./catalog.ts"
 const DAYS = 7
 // Respaldo para todos los visitantes juntos. Un número bajo permitiría a cualquiera dejar fuera al dueño;
@@ -86,6 +87,8 @@ async function handle(request: Request, env: Bindings, url: URL) {
       const errors = await saveSetting(env.DB, change?.section, change?.value)
       return errors ? reply({ errors }, 422) : reply(await readSettings(env.DB))
     }
+    if (path === "/api/admin/backup" || path.startsWith("/api/admin/backup/"))
+      return backup(request, env, url)
     if (path !== "/api/admin") return catalogAdmin(request, env, url)
     return reply(
       await env.DB.prepare(

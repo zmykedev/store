@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react"
 import { Logo } from "./brand"
 import { StoreSettings } from "./admin-settings"
 import { Orders } from "./orders"
+import { Backup } from "./backup"
 import { ProductsAdmin } from "./products"
 
 type Totals = { products: number; orders: number }
@@ -134,6 +135,7 @@ function Panel({ totals, left }: { totals: Totals; left: () => void }) {
       <Orders />
       <ProductsAdmin expired={left} />
       <StoreSettings />
+      <Backup />
       {failed && (
         <p className="err" role="alert">
           No pudimos cerrar la sesión. Vuelve a intentarlo.
