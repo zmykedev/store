@@ -159,7 +159,7 @@ export function Policies() {
               <h2>Privacidad</h2>
               <h3>Qué datos usamos</h3>
               <p>
-                Para un pedido usamos tu nombre, teléfono y dirección, tu correo si nos lo das, y el
+                Para un pedido usamos tu nombre, teléfono y dirección, dónde dejar el paquete y el
                 detalle de tu compra. Los usamos para confirmar, cobrar y entregar el pedido, y para
                 responder por cambios y garantías.
               </p>
