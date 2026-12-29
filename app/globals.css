@@ -292,7 +292,7 @@ a.buy:hover {
 .hero p {
   max-width: 46ch;
   margin-top: 18px;
-  font-size: 19px;
+  font-size: 18px;
   text-wrap: balance;
 }
 .cta-row {
@@ -319,7 +319,6 @@ a.buy:hover {
 .cats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 180px));
-  justify-content: center;
   gap: 24px;
   margin-top: 48px;
 }
@@ -405,7 +404,9 @@ a.buy:hover {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: var(--r);
+  /* Sobre una foto oscura, el corazón solo no se ve */
+  background: rgb(255 255 255 / 0.85);
 }
 .fav svg {
   fill: none;
@@ -443,6 +444,31 @@ a.buy:hover {
   background: var(--lime);
   font-weight: 600;
   text-decoration: none;
+}
+.info a {
+  text-decoration: none;
+}
+.hold {
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.waiting .products {
+  margin-top: 32px;
+}
+[tabindex="-1"]:focus {
+  outline: none;
+}
+.lost {
+  padding-top: 72px;
+  padding-bottom: 96px;
+}
+.lost h1 {
+  max-width: 14ch;
+}
+.lost p {
+  margin: 18px 0 28px;
+  font-size: 18px;
 }
 .none {
   padding: 48px 0;
@@ -609,7 +635,7 @@ a.buy:hover {
 }
 .env p {
   margin-top: 18px;
-  font-size: 19px;
+  font-size: 18px;
 }
 .env .note {
   font-size: 15px;
@@ -627,7 +653,7 @@ a.buy:hover {
 .faq summary {
   min-height: 56px;
   padding: 14px 0;
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 600;
 }
 .faq details p {
@@ -735,7 +761,7 @@ a.buy:hover {
   text-align: left;
 }
 .ft b {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 600;
 }
 .ft > span {
@@ -1048,6 +1074,9 @@ a.buy:hover {
   .cat img {
     transition: transform 200ms var(--out);
   }
+  .info a:hover {
+    text-decoration: underline;
+  }
   .cat:hover img {
     transform: translateY(-6px);
   }
@@ -1074,7 +1103,7 @@ a.buy:hover {
   }
   .brand {
     gap: 8px;
-    font-size: 19px;
+    font-size: 18px;
   }
   .ico {
     width: 36px;
@@ -1099,7 +1128,8 @@ a.buy:hover {
     grid-template-columns: 1fr;
   }
   .cats {
-    display: block;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
     margin-top: 20px;
   }
   .cat {
@@ -1149,8 +1179,8 @@ a.buy:hover {
     flex-direction: column;
   }
   .fav {
-    top: 0;
-    right: 0;
+    top: 6px;
+    right: 6px;
   }
   .info {
     flex: 1;
@@ -1327,7 +1357,7 @@ a.buy:hover {
 .sub {
   max-width: 52ch;
   margin-top: 18px;
-  font-size: 19px;
+  font-size: 18px;
 }
 .photo {
   width: 100%;
@@ -1392,10 +1422,6 @@ a.buy:hover {
 .buy-top h2 {
   font-size: 36px;
   line-height: 1.1;
-}
-.path {
-  color: var(--mut);
-  font-size: 16px;
 }
 .pair-list {
   display: grid;
@@ -1762,7 +1788,7 @@ progress::-moz-progress-bar {
 }
 .lead {
   margin-bottom: 32px;
-  font-size: 19px;
+  font-size: 18px;
 }
 .board-actions {
   display: flex;
@@ -2132,7 +2158,7 @@ progress::-moz-progress-bar {
 }
 .pol h3 {
   margin-top: 8px;
-  font-size: 19px;
+  font-size: 18px;
 }
 .pol :is(ul, ol) {
   display: flex;
@@ -2204,6 +2230,12 @@ progress::-moz-progress-bar {
   color: var(--mut);
   font-size: 14px;
 }
+/* En las políticas el texto queda al lado: el horario ya está escrito en la página */
+@media (min-width: 801px) and (max-width: 1500px) {
+  body:has(.pol) .wsp span span {
+    display: none;
+  }
+}
 @media (max-width: 800px) {
   .wsp {
     bottom: 86px;
@@ -2228,6 +2260,16 @@ progress::-moz-progress-bar {
 
 .adm:has(.goods) {
   max-width: 760px;
+}
+/* Más aire entre temas que dentro de cada uno */
+.adm .pcol > :is(section, .goods),
+.adm .goods > h2:not(:first-child) {
+  margin-top: 32px;
+}
+.adm .plan {
+  display: flex;
+  align-items: center;
+  margin-top: 32px;
 }
 .adm h3 {
   font-size: 20px;
@@ -2311,6 +2353,7 @@ progress::-moz-progress-bar {
 }
 .row button {
   flex: none;
+  min-height: 50px;
   padding: 0 18px;
 }
 .photos {
@@ -2324,6 +2367,11 @@ progress::-moz-progress-bar {
   align-items: flex-start;
   gap: 4px;
   font-size: 15px;
+}
+.photos li > span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
 }
 .photos img {
   width: 100%;

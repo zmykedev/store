@@ -360,7 +360,6 @@ export function PackLanding() {
           />
           <div className="buy-box">
             <div className="buy-top">
-              <p className="path">Verano, Playa y piscina</p>
               <h2>{pack?.name ?? "Zapatillas de Agua Unisex"}</h2>
               <p>
                 <strong className="big">{money(total)}</strong> IVA incluido
