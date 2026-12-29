@@ -448,14 +448,6 @@ a.buy:hover {
 .info a {
   text-decoration: none;
 }
-.hold {
-  aspect-ratio: 1;
-  border-radius: 16px;
-  background: var(--soft);
-}
-.waiting .products {
-  margin-top: 32px;
-}
 [tabindex="-1"]:focus {
   outline: none;
 }

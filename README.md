@@ -89,6 +89,20 @@ DATABASE_URL=postgres://... ADMIN_EMAIL=yo@tienda.cl ADMIN_PASSWORD=una-clave-la
 - Los permisos se revisan en el servidor, en `worker/`, nunca solo en la página.
 - CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica. Dependabot propone actualizaciones cada semana.
 
+## Portada y modelos 3D
+
+Mientras las zapatillas de agua sean el único producto visible, la portada es su página completa, con la compra incluida. Al publicar otro producto, conserva la apertura y muestra debajo el catálogo.
+
+`components/three/shore.ts` dibuja las escenas y se descarga aparte, cuando una está por verse. Cada escena tiene una imagen fija en `public/images/portada/`: es lo que se ve mientras carga, sin WebGL o con ahorro de datos. Si cambia una escena, hay que volver a sacar su imagen.
+
+Los modelos se crean con [Sculta](https://github.com/wrong-nebula/sculta), que no se instala en la tienda:
+
+```bash
+node modelos/zapatilla.mjs > /tmp/zapatilla.sculta
+npx -y sculta-3d@0.6.0 eval --strict --scene --out public/modelos/zapatilla.glb /tmp/zapatilla.sculta
+npx -y sculta-3d@0.6.0 eval --strict --scene --out public/modelos/lugares.glb modelos/lugares.sculta
+```
+
 ## Píxel de Meta
 
 Su número está en `metaPixel`, en `lib/features.ts`; al vaciarlo se apaga. La portada y la landing piden permiso y solo miden si el visitante acepta; la respuesta se cambia en `/politicas/#privacidad`. `lib/pixel.ts` envía `PageView`, `ViewContent`, `AddToCart`, `InitiateCheckout` y `Lead` (pedido guardado, aún sin pagar), sin datos personales.

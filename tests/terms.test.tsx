@@ -72,7 +72,7 @@ it("la tienda muestra el botón de WhatsApp con su horario y el envío de cada r
   expect(button).toHaveAttribute("href", expect.stringContaining("https://wa.me/56912345678?text="))
   expect(button).toHaveTextContent("Lunes a viernes, 10:00 a 19:00")
   expect(mock.mock.calls.filter(([url]) => url === "/api/tienda")).toHaveLength(1)
-  expect(screen.getByText("Elige tu región para ver el envío.")).toBeVisible()
+  expect(await screen.findByText("Elige tu región para ver el envío.")).toBeVisible()
   expect(await screen.findByText(/Envío a todo Chile: desde \$4.000/)).toBeVisible()
   fireEvent.change(section("envio").getByRole("combobox"), { target: { value: "Magallanes" } })
   expect(screen.getByText("El envío cuesta $9.000 a Magallanes.")).toBeVisible()
@@ -83,8 +83,7 @@ it("la tienda muestra el botón de WhatsApp con su horario y el envío de cada r
 it("sin servidor, la tienda sigue abierta y no promete un envío", async () => {
   network({}, 404)
   render(<Home />)
-  await waitFor(() => expect(fetch).toHaveBeenCalled())
-  expect(screen.getByText("Envíos a todo Chile.")).toBeVisible()
+  expect(await screen.findByText("Envíos a todo Chile.")).toBeVisible()
   expect(screen.queryByRole("link", { name: /Escríbenos por WhatsApp/ })).toBeNull()
 })
 it("las zapatillas solo muestran un plazo cuando el dueño lo guarda", async () => {
