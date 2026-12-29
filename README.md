@@ -89,6 +89,11 @@ DATABASE_URL=postgres://... ADMIN_EMAIL=yo@tienda.cl ADMIN_PASSWORD=una-clave-la
 - Los permisos se revisan en el servidor, en `worker/`, nunca solo en la página.
 - CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica. Dependabot propone actualizaciones cada semana.
 
+## Google
+La portada, la landing y las políticas se pueden mostrar en Google; `/admin/` y `/avance/` no. `app/robots.ts` y `app/sitemap.ts` generan `robots.txt` y `sitemap.xml`, y cada página pública declara su dirección (`canonical`). La dirección de la tienda está en `lib/site.ts`: al conectar un dominio propio (HU-18) se cambia solo ahí.
+
+La landing lleva la ficha del producto para Google (datos estructurados `Product`) con los precios de `lib/pack.ts`. Si el precio cambia en la administración, hay que cambiarlo también ahí, porque Google Shopping rechaza un precio distinto del de la página.
+
 ## Portada y modelos 3D
 
 Mientras las zapatillas de agua sean el único producto visible, la portada es su página completa, con la compra incluida. Al publicar otro producto, conserva la apertura y muestra debajo el catálogo.
