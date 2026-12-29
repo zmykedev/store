@@ -3,10 +3,10 @@ export type Stage = keyof typeof states
 export const priorities = { alta: "Alta", media: "Media", baja: "Baja" } as const
 export type Priority = keyof typeof priorities
 export const sprints = [
-  { id: "S0", name: "Sprint 0 · Base", goal: "Tener dónde guardar productos y pedidos." },
-  { id: "S1", name: "Sprint 1 · Catálogo real", goal: "Administrar y mostrar lo que vendes." },
-  { id: "S2", name: "Sprint 2 · Pedidos por WhatsApp", goal: "Recibir y seguir pedidos completos." },
-  { id: "S3", name: "Sprint 3 · Apertura", goal: "Vender con confianza." },
+  { id: "S0", name: "Sprint 0: Base", goal: "Tener dónde guardar productos y pedidos." },
+  { id: "S1", name: "Sprint 1: Catálogo real", goal: "Administrar y mostrar lo que vendes." },
+  { id: "S2", name: "Sprint 2: Pedidos por WhatsApp", goal: "Recibir y seguir pedidos completos." },
+  { id: "S3", name: "Sprint 3: Apertura", goal: "Vender con confianza." },
   { id: "D", name: "Después del MVP", goal: "Ideas que no bloquean la apertura." },
 ] as const
 export type SprintId = (typeof sprints)[number]["id"]
@@ -51,7 +51,7 @@ export const plan: Story[] = [
     story: "Como dueño, quiero entrar con mi correo y contraseña, para que solo yo administre la tienda.",
     criteria: ["Un visitante no puede ver ni cambiar datos de administración", "Puedo cerrar sesión"],
     priority: "alta",
-    status: "doing",
+    status: "done",
   },
   {
     code: "HU-04",

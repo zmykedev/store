@@ -141,6 +141,9 @@ function Panel({ totals, left }: { totals: Totals; left: () => void }) {
           No pudimos cerrar la sesión. Vuelve a intentarlo.
         </p>
       )}
+      <a className="lnk plan" href="/avance/">
+        Ver el plan del MVP
+      </a>
       <button type="button" className="lnk" onClick={leave}>
         Cerrar sesión
       </button>

@@ -10,7 +10,7 @@ import {
   type Purchase,
   type Stage,
 } from "@/lib/order"
-import { whatsappLink } from "@/lib/terms"
+import { phone, whatsappLink } from "@/lib/terms"
 import { Purchases, type Supply } from "./purchases"
 
 /** `transfer`: mensaje con los datos bancarios, solo en pedidos confirmados. */
@@ -90,7 +90,7 @@ function Card({ order, moved }: { order: Saved; moved: (order: Saved) => void })
         </li>
       </ul>
       <p>
-        {order.name}, {order.phone}
+        {order.name}, {phone(order.phone.slice(1))}
         <br />
         {placeOf(order)}
         <br />
