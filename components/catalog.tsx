@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react"
+import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent } from "react"
 import { Box, Image as Photo } from "lucide-react"
 import { Logo } from "./brand"
 import { CartIcon, Stepper } from "./cart"
@@ -33,6 +33,9 @@ const Viewer = lazy(() => import("./three/viewer"))
 const samePrice = (p: Product) => p.variants.every((v) => v.price === p.price)
 /** Agrega al carro; `from` es el botón, para animar la foto desde ahí. */
 export type Add = (lines: Line[], from: Element) => void
+/** Abre la ficha. Un producto con página propia sigue su enlace. */
+type View = (e: MouseEvent, id: string) => void
+const linkOf = (p: Product) => p.page ?? "/?producto=" + encodeURIComponent(p.id) + "#producto"
 type Update = (line: Line, quantity: number) => void
 
 export function Header() {
@@ -47,27 +50,26 @@ export function Header() {
     </header>
   )
 }
-export function Hero({ loading, view }: { loading: boolean; view: (id: string) => void }) {
+export function Hero({ view }: { view: View }) {
   const featured = products[0]
   return (
     <section id="inicio" className="w hero">
       <h1>Todo en un solo lugar.</h1>
       <p>
-        Tecnología, hogar y esenciales para cada día.
-        <br />
         Compra desde cualquier región de Chile.
+        <br />
+        Pides por WhatsApp y pagas por transferencia.
       </p>
       <div className="cta-row">
         <a className="go press" href="#productos">
           Ver productos
         </a>
       </div>
-      {loading && <div className="heroimg" />}
-      {!loading && featured && (
+      {featured && (
         <a
           className="heroimg"
-          href={featured.page ?? "#producto"}
-          onClick={() => !featured.page && view(featured.id)}
+          href={linkOf(featured)}
+          onClick={(e) => !featured.page && view(e, featured.id)}
         >
           <img src={imageOf(featured)} fetchPriority="high" alt={featured.name} />
         </a>
@@ -75,7 +77,7 @@ export function Hero({ loading, view }: { loading: boolean; view: (id: string) =
     </section>
   )
 }
-export function Categories({ pick }: { pick: (category: string) => void }) {
+export function Categories({ pick }: { pick: (e: MouseEvent, category: string) => void }) {
   if (categories.length < 2) return null
   return (
     <section className="w sec">
@@ -84,7 +86,12 @@ export function Categories({ pick }: { pick: (category: string) => void }) {
         {categories.map((c) => {
           const items = selectProducts(c)
           return (
-            <a className="cat" href="#productos" key={c} onClick={() => pick(c)}>
+            <a
+              className="cat"
+              href={"/?categoria=" + encodeURIComponent(c) + "#productos"}
+              key={c}
+              onClick={(e) => pick(e, c)}
+            >
               <img src={imageOf(items[0])} alt="" loading="lazy" />
               <b>{c}</b>
               <span>{plural(items.length)}</span>
@@ -157,27 +164,25 @@ function CardAction({
     </div>
   )
 }
-/** Mientras llegan los productos, o si no se pudieron leer. */
-export function Waiting({ failed, retry }: { failed: boolean; retry: () => void }) {
+/** Cuando no se pudieron leer los productos. */
+export function Waiting({ retry }: { retry: () => void }) {
   return (
     <section id="productos" className="w sec waiting">
       <h2>Productos</h2>
-      {failed ? (
-        <div className="none">
-          <p role="alert">No pudimos cargar los productos.</p>
-          <button type="button" className="go press" onClick={retry}>
-            Reintentar
-          </button>
-        </div>
-      ) : (
-        <p role="status">Cargando productos…</p>
-      )}
+      <div className="none">
+        <p role="alert">No pudimos cargar los productos.</p>
+        <button type="button" className="go press" onClick={retry}>
+          Reintentar
+        </button>
+      </div>
     </section>
   )
 }
 export function Products({
   tab,
   pick,
+  sort,
+  order,
   query,
   search,
   likes,
@@ -189,6 +194,8 @@ export function Products({
 }: {
   tab: string
   pick: (tab: string) => void
+  sort: Sort
+  order: (sort: Sort) => void
   query: string
   search: (query: string) => void
   likes: string[]
@@ -196,15 +203,14 @@ export function Products({
   bag: Line[]
   add: Add
   update: Update
-  view: (id: string) => void
+  view: View
 }) {
-  const [sort, setSort] = useState<Sort>("Destacados")
   const items =
     tab === FAVORITES
       ? selectProducts(ALL, sort, query).filter((p) => likes.includes(p.id))
       : selectProducts(tab, sort, query)
   return (
-    <section id="productos" className="w sec">
+    <section id="productos" className="w sec" tabIndex={-1}>
       <div className="bar">
         <h2>Productos</h2>
         <div className="tools">
@@ -220,7 +226,7 @@ export function Products({
             className="sel"
             aria-label="Ordenar productos"
             value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
+            onChange={(e) => order(e.target.value as Sort)}
           >
             {sorts.map((s) => (
               <option key={s}>{s}</option>
@@ -243,9 +249,9 @@ export function Products({
               <div className="tile">
                 <a
                   className="pic"
-                  href={p.page ?? "#producto"}
+                  href={linkOf(p)}
                   aria-label={"Ver " + p.name}
-                  onClick={() => !p.page && view(p.id)}
+                  onClick={(e) => !p.page && view(e, p.id)}
                 >
                   <img src={imageOf(p)} alt={p.name} loading="lazy" />
                 </a>
@@ -268,7 +274,12 @@ export function Products({
                 </button>
               </div>
               <div className="info">
-                <h3>{p.name}</h3>
+                <h3>
+                  {/* La foto ya es el enlace para el teclado: aquí solo suma una zona donde tocar. */}
+                  <a href={linkOf(p)} tabIndex={-1} onClick={(e) => !p.page && view(e, p.id)}>
+                    {p.name}
+                  </a>
+                </h3>
                 <span>{p.category}</span>
                 <b>{(samePrice(p) ? "" : "Desde ") + money(p.price)}</b>
               </div>
@@ -301,7 +312,7 @@ export function Products({
               onClick={() => {
                 pick(ALL)
                 search("")
-                setSort("Destacados")
+                order("Destacados")
               }}
             >
               Ver todos los productos
@@ -480,7 +491,7 @@ function Shot({ product: p }: { product: Product }) {
 }
 export function Detail({ product, ...buy }: Buy & { product: Product }) {
   return (
-    <section id="producto" className="w sec det" aria-label="Producto elegido">
+    <section id="producto" className="w sec det" tabIndex={-1} aria-label="Producto elegido">
       <div>
         <Shot key={product.id} product={product} />
       </div>
@@ -521,15 +532,19 @@ export function Shipping({ region, choose }: { region: string; choose: (region: 
         {shipping.freeFrom !== null && `Es gratis en compras desde ${money(shipping.freeFrom)}. `}
         Llega en un plazo de {deliveryTime(shipping)}.
       </p>
-      <label className="fld">
-        <span>¿A qué región enviamos?</span>
-        <select value={region} onChange={(e) => choose(e.target.value)}>
-          <RegionOptions />
-        </select>
-      </label>
-      <p className="note" role="status">
-        {region ? "Región elegida: " + region + "." : "Vale para todas las comunas de la región."}
-      </p>
+      {varies && (
+        <>
+          <label className="fld">
+            <span>¿A qué región enviamos?</span>
+            <select value={region} onChange={(e) => choose(e.target.value)}>
+              <RegionOptions />
+            </select>
+          </label>
+          <p className="note" role="status">
+            {region ? "Región elegida: " + region + "." : "Vale para todas las comunas de la región."}
+          </p>
+        </>
+      )}
     </section>
   )
 }

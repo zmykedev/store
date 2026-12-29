@@ -1,6 +1,7 @@
 /** Datos y reglas de un pedido. Los usan el formulario, la administración y el servidor. */
 import { comunas } from "./comunas.ts"
 import { money } from "./store.ts"
+import { phone } from "./terms.ts"
 
 export const deliveries = { door: "En mi puerta", concierge: "En conserjería" } as const
 export type DeliveryKind = keyof typeof deliveries
@@ -103,7 +104,7 @@ export const orderText = (o: Order) =>
     `Total: ${money(o.total)}`,
     "",
     `Nombre: ${o.name}`,
-    `Teléfono: ${o.phone}`,
+    `Teléfono: ${phone(o.phone.slice(1))}`,
     `Dirección: ${placeOf(o)}`,
     `Entrega: ${deliveries[o.delivery].toLowerCase()}`,
   ].join("\n")

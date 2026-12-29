@@ -127,7 +127,7 @@ it("rechaza métodos no admitidos y conserva HEAD", async () => {
   expect((await fetch(base + "/", { method: "HEAD" })).status).toBe(200)
 })
 it("limita por visitante los ingresos y las peticiones a la API, sin afectar al resto", async () => {
-  const base = await start(() => new Response("ok"), { behindRender: true })
+  const base = await start(() => new Response("ok"), { visitorHeader: "cf-connecting-ip" })
   const send = async (path: string, ip?: string, forged = "") =>
     (
       await fetch(base + path, {
@@ -154,14 +154,14 @@ it("reinicia la cuenta al terminar el plazo", () => {
   expect(allow("a")).toBe(true)
 })
 it("identifica al visitante por su conexión y agrupa cada bloque IPv6", () => {
-  const visitor = (address: string, header?: string, behindRender = false) =>
+  const visitor = (address: string, ip?: string, header?: string) =>
     visitorOf(
-      { headers: { "cf-connecting-ip": header }, socket: { remoteAddress: address } } as never,
-      behindRender,
+      { headers: { "cf-connecting-ip": ip }, socket: { remoteAddress: address } } as never,
+      header,
     )
   expect(visitor("10.0.0.1", "203.0.113.1")).toBe("10.0.0.1")
-  expect(visitor("10.0.0.1", "203.0.113.1", true)).toBe("203.0.113.1")
-  expect(visitor("10.0.0.1", undefined, true)).toBeNull()
+  expect(visitor("10.0.0.1", "203.0.113.1", "cf-connecting-ip")).toBe("203.0.113.1")
+  expect(visitor("10.0.0.1", undefined, "cf-connecting-ip")).toBeNull()
   expect(visitor("::ffff:127.0.0.1")).toBe("::ffff:127.0.0.1")
   expect(visitor("2001:db8:0:1::5")).toBe("2001:db8:0:1")
   expect(visitor("2001:0DB8::1:2:3:4:5")).toBe("2001:db8:0:1")

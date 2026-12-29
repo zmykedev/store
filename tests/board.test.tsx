@@ -91,7 +91,7 @@ describe("Panel del MVP", () => {
   })
   it("agrega una HU en el sprint elegido y la conserva al volver", async () => {
     const page = render(<Progress />)
-    click("Agregar HU a Sprint 3 · Apertura")
+    click("Agregar HU a Sprint 3: Apertura")
     await waitFor(() => expect(screen.getByLabelText("Título")).toHaveFocus())
     click("Guardar HU")
     expect(screen.getByRole("alert")).toHaveTextContent("Escribe un título.")
@@ -104,7 +104,7 @@ describe("Panel del MVP", () => {
     expect(saved().added).toEqual([{ ...own, sprint: "S3", criteria: ["Uno", "Dos"] }])
     page.unmount()
     render(<Progress />)
-    const sprint = within(screen.getByRole("region", { name: "Sprint 3 · Apertura" }))
+    const sprint = within(screen.getByRole("region", { name: "Sprint 3: Apertura" }))
     expect(sprint.getByText("Retiro en tienda")).toBeVisible()
   })
   it("edita, mueve y borra una HU propia con confirmación", async () => {
@@ -131,10 +131,10 @@ describe("Panel del MVP", () => {
     // Una animación de cierre que no termina mantiene montado el diálogo anterior.
     Element.prototype.getAnimations = () => [{ finished: new Promise(() => {}) } as unknown as Animation]
     try {
-      click("Agregar HU a Sprint 1 · Catálogo real")
+      click("Agregar HU a Sprint 1: Catálogo real")
       type(/Título/, "Borrador")
       click("Cerrar")
-      fireEvent.click(screen.getByLabelText("Agregar HU a Sprint 2 · Pedidos por WhatsApp"))
+      fireEvent.click(screen.getByLabelText("Agregar HU a Sprint 2: Pedidos por WhatsApp"))
       expect(screen.getByLabelText("Título")).toHaveValue("")
       expect(screen.getByRole("combobox", { name: "Sprint" })).toHaveValue("S2")
     } finally {

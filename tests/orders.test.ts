@@ -86,7 +86,7 @@ it("guarda el pedido con número y devuelve la confirmación escrita y el enlace
     "Envío: $3.990",
     "Total: $28.980",
     "Nombre: Ana Pérez Soto",
-    "Teléfono: +56987654321",
+    "Teléfono: +56 9 8765 4321",
     "Dirección: Calle Uno 123, Depto. 4, Talca, Maule",
     "Entrega: en conserjería",
   ])

@@ -43,7 +43,11 @@ const env = {
 }
 const port = Number(process.env.PORT || 3000)
 const server = createServer(
-  listener(preview, { pool, env, behindRender: process.env.RENDER === "true" }),
+  listener(preview, {
+    pool,
+    env,
+    visitorHeader: process.env.RENDER === "true" ? "cf-connecting-ip" : undefined,
+  }),
 )
 // Corta a quien envía su petición muy lento para mantener ocupado el servidor.
 server.headersTimeout = 10_000

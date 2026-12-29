@@ -67,6 +67,37 @@ describe("Viaje de compra", () => {
     fireEvent.click(screen.getByRole("link", { name: "Ver Lámpara LED de escritorio" }))
     expect(detail.getByAltText("Lámpara LED de escritorio")).toBeVisible()
   })
+  it("guarda la categoría, el orden y el producto en la dirección", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?utm_source=anuncio&categoria=Hogar&orden=Mayor+precio&producto=lampara",
+    )
+    await show(<Home />)
+    const title = () =>
+      within(screen.getByRole("region", { name: "Producto elegido" })).getByRole("heading")
+    expect(btn("Hogar")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByLabelText("Ordenar productos")).toHaveValue("Mayor precio")
+    expect(title()).toHaveTextContent("Lámpara LED de escritorio")
+    fireEvent.click(screen.getByRole("link", { name: "Ver Vaso térmico 900 ml" }))
+    expect(title()).toHaveTextContent("Vaso térmico 900 ml")
+    expect(location.search).toBe("?utm_source=anuncio&categoria=Hogar&orden=Mayor+precio&producto=termo")
+    act(() => window.history.back())
+    await waitFor(() => expect(title()).toHaveTextContent("Lámpara LED de escritorio"))
+    click("Todo")
+    fireEvent.change(screen.getByLabelText("Ordenar productos"), { target: { value: "Destacados" } })
+    expect(location.search).toBe("?utm_source=anuncio&producto=lampara")
+  })
+  it("deja abrir un producto en otra pestaña e ignora una dirección que no existe", async () => {
+    window.history.replaceState(null, "", "/?categoria=Nada&orden=x&producto=nada")
+    await show(<Home />)
+    expect(btn("Todo")).toHaveAttribute("aria-pressed", "true")
+    const link = screen.getByRole("link", { name: "Ver Teclado compacto" })
+    expect(link).toHaveAttribute("href", "/?producto=teclado#producto")
+    link.addEventListener("click", (e) => setTimeout(() => e.preventDefault()))
+    fireEvent.click(link, { ctrlKey: true })
+    expect(location.search).toBe("?categoria=Nada&orden=x&producto=nada")
+  })
   it("oculta la vista 3D mientras está desactivada", async () => {
     await show(<Home />)
     expect(screen.queryByText("Ver en 3D")).toBeNull()

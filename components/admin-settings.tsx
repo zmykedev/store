@@ -204,7 +204,7 @@ function Section({ group, settings }: { group: Group; settings: Settings }) {
     <details className="set">
       <summary>
         {group.title}
-        <span>{exists ? "Guardado" : "Falta"}</span>
+        {!exists && <span>Falta</span>}
       </summary>
       <form className="form" onSubmit={submit} noValidate>
         <p className="note">{group.note}</p>

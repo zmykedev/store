@@ -102,7 +102,7 @@ export function Footer({ children }: { children?: React.ReactNode }) {
     <>
       <footer className="w foot">
         <span>
-          Premium Store Max © 2026, Santiago, Chile
+          Premium Store Max, Santiago, Chile
           {seller && (
             <small>
               {seller.name}, RUT {seller.rut}
