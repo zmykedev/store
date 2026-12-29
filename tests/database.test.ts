@@ -8,7 +8,7 @@ import { migrate } from "@/scripts/migrations.mjs"
 import { database } from "@/scripts/server.mjs"
 import { PACK_PRICE, SINGLE_PRICE, packSizes, singleSizes } from "@/lib/pack"
 const db = new PGlite()
-const files = readdirSync("migrations").sort()
+const files = readdirSync("db/migrations").sort()
 const rows = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows
 beforeAll(async () => {
   expect(await migrate(db)).toEqual(files)

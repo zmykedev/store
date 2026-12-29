@@ -1,0 +1,10 @@
+{
+  "name": "premium-store-max",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build:amplify",
+    "output_directory": ".amplify",
+  },
+  // La base de datos. Sus tablas las crea la tienda desde db/migrations/, no Amplify.
+  "backend": {},
+}
