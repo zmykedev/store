@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --experimental-strip-types scripts/dev.mjs",
     "build": "next build --turbopack && vite build",
+    "build:amplify": "npm run build && node scripts/amplify-build.mjs",
     "start": "node scripts/start.mjs",
     "check": "tsc --noEmit",
     "test": "vitest run",
@@ -34,6 +35,8 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@aws-amplifygen3/db-js": "1.0.0",
+    "@aws-amplifygen3/deployment-manifest": "1.0.0",
     "@cloudflare/workers-types": "^4.20260301.0",
     "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/postcss": "^4.2.0",

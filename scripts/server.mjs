@@ -9,7 +9,7 @@ const MINUTE = 60_000
 const MAX_VISITORS = 10_000
 
 /** Van en todas las respuestas. La política de contenido de cada página la define worker/index.ts. */
-const SECURITY = {
+export const SECURITY = {
   "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
   "Cross-Origin-Opener-Policy": "same-origin",
   "Permissions-Policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
@@ -35,11 +35,13 @@ export function limiter(max, period, now = Date.now) {
 }
 
 /**
- * En Render, Cloudflare escribe CF-Connecting-IP y rechaza a quien intente enviarlo; X-Forwarded-For
- * sí se puede falsificar. Si faltara, devuelve null para no juntar a todos bajo la dirección del proxy.
+ * `header` es el encabezado en que el alojamiento escribe la dirección del visitante; sin él, se usa la de
+ * la conexión. En Render es CF-Connecting-IP: Cloudflare rechaza a quien intente enviarlo, mientras que
+ * X-Forwarded-For se puede falsificar. Si faltara, devuelve null para no juntar a todos bajo la dirección
+ * del proxy.
  */
-export function visitorOf(req, behindRender) {
-  const address = behindRender ? req.headers["cf-connecting-ip"] : req.socket.remoteAddress
+export function visitorOf(req, header) {
+  const address = header === undefined ? req.socket.remoteAddress : req.headers[header]
   if (!address) return null
   // Una conexión IPv6 suele tener un bloque /64 completo: cuenta como un solo visitante.
   if (!address.includes(":") || address.includes(".")) return address
@@ -51,6 +53,17 @@ export function visitorOf(req, behindRender) {
     .slice(0, 4)
     .map((part) => part.replace(/^0+(?=.)/, "").toLowerCase())
     .join(":")
+}
+
+/**
+ * Amplify llama al servidor por una dirección interna y deja la del visitante en X-Forwarded-Host. La API
+ * la necesita para comparar el origen. El sitio público siempre es HTTPS.
+ */
+export function viewer(req) {
+  const host = req.headers["x-forwarded-host"]?.split(",")[0].trim()
+  if (host) req.headers.host = host
+  if (!/^localhost(:|$)/.test(req.headers.host ?? "")) req.headers["x-forwarded-proto"] = "https"
+  return req
 }
 
 /** Adapta un pool de Postgres a la interfaz de D1 que usa worker/api.ts. */
@@ -112,7 +125,7 @@ async function health(pool) {
 }
 
 /** Atiende una petición de Node con un manejador fetch (request, env). */
-export function listener(handle, { pool, env, behindRender = false }) {
+export function listener(handle, { pool, env, visitorHeader }) {
   const general = limiter(120, MINUTE)
   // Mismo plazo que el aviso de components/admin.tsx.
   const login = limiter(10, 15 * MINUTE)
@@ -138,7 +151,7 @@ export function listener(handle, { pool, env, behindRender = false }) {
       const isApi = url.pathname.startsWith("/api/")
       const isPhoto = url.pathname.startsWith("/fotos/")
       if (isApi || isPhoto) {
-        const visitor = visitorOf(req, behindRender)
+        const visitor = visitorOf(req, visitorHeader)
         const isLogin = url.pathname.startsWith("/api/admin/login")
         const isOrder = req.method === "POST" && url.pathname.startsWith("/api/orders")
         const allowed =
