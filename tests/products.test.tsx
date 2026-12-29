@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { Backup } from "@/components/backup"
 import { ProductsAdmin } from "@/components/products"
 const supplier = { url: "https://proveedor.example/1", cost: 9000, minDays: 15, maxDays: null }
 const product = {
@@ -157,4 +158,66 @@ it("vuelve al ingreso si la sesión venció y permite reintentar si no hay conex
   await screen.findByText("Medidas y detalles")
   click("Guardar producto")
   await waitFor(() => expect(expired).toHaveBeenCalled())
+})
+
+const pick = (label: string, file: File) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { files: [file] } })
+const fileOf = (value: unknown) => new File([JSON.stringify(value)], "carga.json")
+it("carga ocultos los productos de un archivo, sin repetir los que ya están", async () => {
+  await start()
+  const label = "Cargar productos desde un archivo"
+  pick(label, fileOf([{ nombre: "x" }]))
+  expect(await screen.findByRole("alert")).toHaveTextContent("no tiene productos")
+  const variants = [{ name: "Negro", price: 39990, stock: null, supplier }]
+  const bag = { name: "Mochila", category: "Viaje", visible: true, variants, photos: ["YQ==", "Yg=="] }
+  const old = { ...bag, name: "VASO", photos: ["YQ==", "Yg==", "Yw=="] }
+  await waitFor(() => expect(screen.getByLabelText(label)).toBeEnabled())
+  pick(label, fileOf([bag, { ...bag, name: "Bolso", photos: [] }, old]))
+  expect(await screen.findByText(/Listo: 2 productos nuevos, ocultos/)).toBeVisible()
+  expect(calls.map((c) => c.path)).toEqual([
+    "categories",
+    "products",
+    "photos?product=vaso",
+    "photos?product=vaso",
+    "products",
+    "photos?product=vaso",
+  ])
+  expect(calls[1].body).toEqual({ name: "Mochila", category: "vaso", visible: false, variants })
+  expect((calls[2].body as Blob).size).toBe(1)
+  answer = () => Response.json({ error: 400, message: "Falta el precio." }, { status: 400 })
+  pick(label, fileOf([bag]))
+  expect(await screen.findByRole("alert")).toHaveTextContent(/“Mochila”. Falta el precio. Puedes elegir/)
+})
+it("muestra u oculta un producto desde la lista sin tocar su stock", async () => {
+  await start()
+  click("Ocultar Vaso")
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(calls[0].body).toMatchObject({
+    id: "vaso",
+    visible: false,
+    variants: [{ id: "v1" }, { id: "v2" }],
+  })
+  expect(JSON.stringify(calls[0].body)).not.toMatch(/stock|photos/)
+})
+it("descarga la copia de seguridad con todas las fotos", async () => {
+  const urls: Blob[] = []
+  Object.assign(URL, {
+    createObjectURL: (blob: Blob) => "blob:" + urls.push(blob),
+    revokeObjectURL: vi.fn(),
+  })
+  const save = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+  const pages: Record<string, unknown> = {
+    "/api/admin/backup": { tables: {} },
+    "/api/admin/backup/photos": [{ id: "a" }, { id: "b" }],
+    "/api/admin/backup/photos?after=b": [],
+  }
+  vi.mocked(fetch).mockImplementation(async (url) => Response.json(pages[String(url)]))
+  render(<Backup />)
+  click("Descargar copia")
+  expect(await screen.findByText("Copia descargada.")).toBeVisible()
+  expect(save).toHaveBeenCalledOnce()
+  expect(urls[0].size).toBe('{"tables":{}}\n[{"id":"a"},{"id":"b"}]\n'.length)
+  vi.mocked(fetch).mockRejectedValue(new Error("sin conexión"))
+  click("Descargar copia")
+  expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos preparar la copia")
 })

@@ -72,6 +72,12 @@ El repositorio es público: las contraseñas van en las variables del servidor, 
 
 En desarrollo se usa PGlite, un PostgreSQL local guardado en `.sites-runtime/`. Para probar la administración: `ADMIN_EMAIL=yo@tienda.cl ADMIN_PASSWORD=una-clave-larga npm run dev`.
 
+### Cargar varios productos
+En `/admin/`, "Cargar productos desde un archivo" recibe un JSON con una lista de productos. Cada uno lleva `name`, `category` (el nombre; se crea si no existe), `description`, `details`, `variants` (`name`, `price`, `stock` y `supplier`) y `photos`, con las imágenes en base64 ya reducidas. Se crean ocultos. Repetir la carga no duplica productos. Ese archivo tiene costos y enlaces del proveedor: no se guarda en el repositorio.
+
+### Copias de seguridad
+`/admin/` descarga productos, fotos, pedidos y datos de la tienda en un archivo `.jsonl`. Para restaurarlo en una base sin pedidos: `DATABASE_URL=... npm run restore -- respaldo.jsonl`. Aplica las migraciones, reemplaza el catálogo y las condiciones, y conserva la numeración. El archivo tiene datos personales: no se guarda en el repositorio. Al crear una tabla nueva, agrégala a `scripts/backup.mjs`.
+
 ## Tests
 Vitest, Testing Library y PostgreSQL en memoria (PGlite); objetivo global 80% de cobertura de líneas, ramas, funciones y sentencias. El tablero refleja el último informe verificado.
 

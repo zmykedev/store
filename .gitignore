@@ -11,3 +11,6 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# Copias de seguridad: tienen datos personales
+*.jsonl

@@ -645,6 +645,12 @@ a.buy:hover {
 .foot span {
   margin-right: auto;
 }
+/* Zona cómoda para tocar con el dedo, sin mover el texto */
+.foot a,
+.measure {
+  padding: 10px 0;
+  margin: -10px 0;
+}
 
 /* Carro flotante y aviso */
 .dock {
