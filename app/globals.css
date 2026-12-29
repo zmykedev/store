@@ -2066,7 +2066,7 @@ progress::-moz-progress-bar {
 .ord p {
   overflow-wrap: anywhere;
 }
-.buy {
+.ord-buy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -2075,10 +2075,10 @@ progress::-moz-progress-bar {
   padding-top: 14px;
   border-top: 1.5px solid var(--line);
 }
-.buy h4 {
+.ord-buy h4 {
   font-weight: 700;
 }
-.buy .form {
+.ord-buy .form {
   width: 100%;
 }
 .ord-acts {

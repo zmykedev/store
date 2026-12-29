@@ -71,7 +71,7 @@ export function Purchases({ order, saved }: { order: Saved; saved: (order: Saved
     </label>
   )
   return (
-    <section className="buy" aria-label={"Compra para el pedido " + order.number}>
+    <section className="ord-buy" aria-label={"Compra para el pedido " + order.number}>
       <h4>Comprar en AliExpress</h4>
       <ul>
         {order.supplies.map((s) => (
