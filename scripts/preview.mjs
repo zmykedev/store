@@ -11,6 +11,7 @@ const types = {
   ".woff2": "font/woff2",
   ".woff": "font/woff",
   ".txt": "text/plain",
+  ".xml": "application/xml",
 }
 export async function preview(request, env) {
   const { pathname } = new URL(request.url)

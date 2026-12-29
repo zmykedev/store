@@ -60,6 +60,11 @@ Al arrancar, `npm run start` aplica las migraciones pendientes de `migrations/`.
 - Los permisos se revisan en el servidor, en `worker/`, nunca solo en la página.
 - CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica. Dependabot propone actualizaciones cada semana.
 
+## Google
+La portada, la landing y las políticas se pueden mostrar en Google; `/admin/` y `/avance/` no. `app/robots.ts` y `app/sitemap.ts` generan `robots.txt` y `sitemap.xml`, y cada página pública declara su dirección (`canonical`). La dirección de la tienda está en `lib/site.ts`: al conectar un dominio propio (HU-18) se cambia solo ahí.
+
+La landing lleva la ficha del producto para Google (datos estructurados `Product`) con los precios de `lib/pack.ts`. Si el precio cambia en la administración, hay que cambiarlo también ahí, porque Google Shopping rechaza un precio distinto del de la página.
+
 ## Píxel de Meta
 Su número está en `metaPixel`, en `lib/features.ts`; al vaciarlo se apaga. La portada y la landing piden permiso y solo miden si el visitante acepta; la respuesta se cambia en `/politicas/#privacidad`. `lib/pixel.ts` envía `PageView`, `ViewContent`, `AddToCart`, `InitiateCheckout` y `Lead` (pedido guardado, aún sin pagar), sin datos personales.
 
