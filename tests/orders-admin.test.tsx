@@ -16,6 +16,10 @@ const base = {
   shipping: 0,
   total: 10000,
   items: [{ product: "Luz", variant: "Azul", price: 5000, quantity: 2 }],
+  supplies: [
+    { product: "Luz", variant: "Azul", quantity: 2, url: "https://proveedor.example/1", cost: 2000 },
+  ],
+  purchases: [] as object[],
 }
 /** Responde en orden; la última respuesta se repite. */
 const answers = (...list: [unknown, number?][]) =>
@@ -96,4 +100,76 @@ it("filtra, trae los anteriores y se recupera de un error", async () => {
   fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "paid" } })
   expect(await screen.findByText("No hay pedidos en este estado.")).toBeVisible()
   expect(fetch).toHaveBeenLastCalledWith("/api/admin/orders?status=paid&before=0", expect.anything())
+})
+it("avisa cuántos pedidos nuevos hay y permite buscar más", async () => {
+  const fetch = answers(
+    [{ orders: [base], more: false, waiting: 2 }],
+    [{ order: { ...base, status: "confirmed" } }],
+    [{ orders: [base], more: false, waiting: 3 }],
+  )
+  render(<Orders />)
+  expect(await screen.findByText("Tienes 2 pedidos nuevos por confirmar.")).toBeVisible()
+  click("Confirmar pedido")
+  expect(await screen.findByText("Tienes 1 pedido nuevo por confirmar.")).toBeVisible()
+  click("Buscar pedidos nuevos")
+  expect(await screen.findByText("Tienes 3 pedidos nuevos por confirmar.")).toBeVisible()
+  expect(fetch).toHaveBeenCalledTimes(3)
+})
+it("muestra qué comprar, anota la compra y avisa el seguimiento", async () => {
+  const paid = { ...base, status: "paid" }
+  const bought = { supplierOrder: "8123", tracking: null, cost: 4000 }
+  const tracked = { ...bought, tracking: "LP00123CL" }
+  const fetch = answers(
+    [{ orders: [paid], more: false, waiting: 0 }],
+    [{ message: "Escribe el número de la compra en AliExpress." }, 422],
+    [{ order: { ...paid, purchases: [bought] } }],
+    [{ order: { ...paid, purchases: [tracked] } }],
+    [{ order: { ...paid, status: "shipped", purchases: [tracked] } }],
+    [{}, 401],
+    [{ order: { ...paid, status: "shipped" } }],
+  )
+  const type = (label: RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  render(<Orders />)
+  const buy = await screen.findByRole("link", { name: "Abrir en AliExpress" })
+  expect(buy).toHaveAttribute("href", "https://proveedor.example/1")
+  expect(screen.getByText(/\$4\.000/)).toBeVisible()
+  click("Anotar la compra")
+  click("Guardar compra")
+  expect(await screen.findByText(/^Escribe el número/)).toBeVisible()
+  type(/^Número de la compra/, "8123")
+  type(/^Lo que pagaste/, "$4.000")
+  click("Guardar compra")
+  expect(await screen.findByText(/Todavía sin código/)).toBeVisible()
+  expect(fetch).toHaveBeenLastCalledWith(
+    "/api/admin/orders/1002/purchases",
+    expect.objectContaining({ body: '{"supplierOrder":"8123","tracking":"","cost":4000}' }),
+  )
+  click("Agregar seguimiento")
+  expect(screen.getByLabelText(/^Número de la compra/)).toHaveAttribute("readonly")
+  type(/^Código de seguimiento/, "LP00123CL")
+  click("Guardar compra")
+  expect(await screen.findByText(/Seguimiento: LP00123CL/)).toBeVisible()
+  click("Marcar como despachado")
+  const tell = await screen.findByRole("link", { name: "Avisar que va en camino" })
+  expect(decodeURIComponent(tell.getAttribute("href")!)).toContain(
+    "Tu pedido 1002 va en camino. Código de seguimiento: LP00123CL.",
+  )
+  click("Quitar compra")
+  click("No, volver")
+  click("Quitar compra")
+  click("Sí, quitar")
+  expect(await screen.findByText(/Tu sesión terminó/)).toBeVisible()
+  click("Sí, quitar")
+  await waitFor(() => expect(screen.queryByText(/LP00123CL/)).toBeNull())
+  expect(fetch).toHaveBeenLastCalledWith(
+    "/api/admin/orders/1002/purchases",
+    expect.objectContaining({ method: "DELETE", body: '{"supplierOrder":"8123"}' }),
+  )
+})
+it("avisa si un producto no tiene enlace del proveedor", async () => {
+  const supplies = [{ ...base.supplies[0], url: null, cost: null }]
+  answers([{ orders: [{ ...base, status: "paid", supplies }], more: false, waiting: 0 }])
+  render(<Orders />)
+  expect(await screen.findByText(/No tiene enlace del proveedor/)).toBeVisible()
 })

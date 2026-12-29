@@ -30,7 +30,7 @@ Se compra como invitado: carro, datos de entrega y WhatsApp. `POST /api/orders` 
 
 La tienda no recibe pedidos mientras falten el número de WhatsApp o las condiciones de envío, que se escriben en `/admin/`.
 
-En `/admin/` se ven los pedidos y se cambia su estado. Confirmar descuenta el stock; cancelar un pedido ya confirmado lo devuelve. Los estados y las reglas están en `lib/order.ts`; el servidor, en `worker/orders.ts`. Las comunas de `lib/comunas.ts` siguen el Código Único Territorial.
+En `/admin/` se ven los pedidos y se cambia su estado. Confirmar descuenta el stock; cancelar un pedido ya confirmado lo devuelve. En los pedidos pagados se ve qué comprar al proveedor, y se anotan el número de esa compra, su costo y el código de seguimiento (tabla `purchases`), que se envía al cliente en el aviso de despacho. Los estados y las reglas están en `lib/order.ts`; el servidor, en `worker/orders.ts`. Las comunas de `lib/comunas.ts` siguen el Código Único Territorial.
 
 La tabla `sandbox_orders` quedó del pago de prueba anterior y ya no se usa. Mercado Pago es la HU-20.
 

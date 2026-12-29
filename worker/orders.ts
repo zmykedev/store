@@ -5,6 +5,7 @@ import {
   type Customer,
   type Item,
   type Order,
+  type Purchase,
   type Stage,
   checkCustomer,
   mobile,
@@ -58,6 +59,14 @@ const columns = `o.number, o.status, o.created_at as "createdAt", o.customer_nam
      'price', i.price, 'quantity', i.quantity) order by i.product_name, i.variant_name), '[]')
    from order_items i where i.order_id = o.id) as items`
 export type SavedOrder = Order & { status: Stage; createdAt: string }
+// Solo para el dueño: de dónde se compra cada producto y las compras ya anotadas. Nunca va en la respuesta al cliente.
+const privateColumns = `(select coalesce(json_agg(json_build_object('product', i.product_name, 'variant', i.variant_name,
+     'quantity', i.quantity, 'url', s.url, 'cost', s.cost) order by i.product_name, i.variant_name), '[]')
+   from order_items i left join variant_suppliers s on s.variant_id = i.variant_id where i.order_id = o.id) as supplies,
+  (select coalesce(json_agg(json_build_object('supplierOrder', p.supplier_order, 'tracking', p.tracking,
+     'cost', p.cost) order by p.created_at, p.id), '[]')
+   from purchases p where p.order_id = o.id) as purchases`
+type AdminOrder = SavedOrder & { purchases: Purchase[] }
 
 // Lo pedido, con el precio y la disponibilidad que tiene la base en este momento.
 const priced = `wanted as (select * from jsonb_to_recordset(?::text::jsonb) as w(id text, size text, quantity integer)),
@@ -154,20 +163,74 @@ export async function placeOrder(env: Bindings, body: unknown) {
 }
 
 /** A los pedidos confirmados les agrega el mensaje con los datos para transferir, si el dueño ya los guardó. */
-async function withTransfer(env: Bindings, orders: SavedOrder[]) {
+async function withTransfer(env: Bindings, orders: AdminOrder[]) {
   if (!orders.some((o) => o.status === "confirmed")) return orders
   const { bank } = await readSettings(env.DB)
   return orders.map((o) =>
     bank && o.status === "confirmed" ? { ...o, transfer: transferMessage(o, bank) } : o,
   )
 }
+/** Revisa una compra escrita por el dueño. Devuelve un texto si algo está mal. */
+function purchaseOf(value: unknown): Purchase | string {
+  const given = (value ?? {}) as Partial<Record<keyof Purchase, unknown>>
+  const clean = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, "") : "")
+  const supplierOrder = clean(given.supplierOrder)
+  const tracking = clean(given.tracking).toUpperCase()
+  const cost = given.cost ?? null
+  if (!/^[a-z0-9-]{1,40}$/i.test(supplierOrder)) return "Escribe el número de la compra en AliExpress."
+  if (tracking && !/^[A-Z0-9-]{5,40}$/.test(tracking))
+    return "Revisa el código de seguimiento: solo lleva letras, números y guiones."
+  if (
+    cost !== null &&
+    (!Number.isInteger(cost) || (cost as number) < 0 || (cost as number) > 100_000_000)
+  )
+    return "Escribe lo que pagaste en pesos, sin decimales."
+  return { supplierOrder, tracking: tracking || null, cost: cost as number | null }
+}
+/** Anota, corrige o quita una compra. Su número la identifica dentro del pedido. Devuelve un problema o nada. */
+async function changePurchase(env: Bindings, number: number, method: string, body: unknown) {
+  if (method === "DELETE") {
+    const { supplierOrder } = (body ?? {}) as { supplierOrder?: unknown }
+    if (typeof supplierOrder !== "string") return problem(400)
+    await env.DB.prepare(
+      `delete from purchases p using orders o
+       where p.order_id = o.id and o.number = ?::integer and p.supplier_order = ?`,
+    )
+      .bind(number, supplierOrder)
+      .run()
+    return null
+  }
+  const purchase = purchaseOf(body)
+  if (typeof purchase === "string") return problem(422, { message: purchase })
+  // Solo se compra lo que ya está pagado.
+  const saved = await env.DB.prepare(
+    `with bought as (
+      select id from orders where number = ?::integer and status in ('paid', 'shipped') for update
+    ), given as (select ?::text as supplier_order, ?::text as tracking, ?::integer as cost),
+    changed as (
+      update purchases p set tracking = given.tracking, cost = given.cost
+      from bought, given where p.order_id = bought.id and p.supplier_order = given.supplier_order
+      returning p.order_id
+    ), added as (
+      insert into purchases (order_id, supplier_order, tracking, cost)
+      select bought.id, given.* from bought, given where not exists (select 1 from changed)
+    )
+    select id from bought`,
+  )
+    .bind(number, purchase.supplierOrder, purchase.tracking, purchase.cost)
+    .first()
+  return saved
+    ? null
+    : problem(409, { message: "Marca el pedido como pagado antes de anotar la compra." })
+}
 /** /api/admin/orders. La sesión ya fue revisada en worker/admin.ts. */
 export async function adminOrders(request: Request, env: Bindings, url: URL) {
-  const number = /^\/api\/admin\/orders\/(\d{1,9})$/.exec(url.pathname.replace(/\/$/, ""))?.[1]
+  const [, number, purchases] =
+    /^\/api\/admin\/orders\/(\d{1,9})(\/purchases)?$/.exec(url.pathname.replace(/\/$/, "")) ?? []
   const read = (where: string, ...values: unknown[]) =>
-    env.DB.prepare(`select ${columns} from orders o ${where}`)
+    env.DB.prepare(`select ${columns}, ${privateColumns} from orders o ${where}`)
       .bind(...values)
-      .all<SavedOrder>()
+      .all<AdminOrder>()
   if (!number) {
     if (request.method !== "GET") return problem(405)
     const status = url.searchParams.get("status") ?? ""
@@ -181,14 +244,26 @@ export async function adminOrders(request: Request, env: Bindings, url: URL) {
       before,
       before,
     )
+    const waiting = await env.DB.prepare(
+      "select count(*)::int as count from orders where status = 'new'",
+    )
+      .bind()
+      .first<{ count: number }>()
     return reply({
+      waiting: waiting!.count,
       orders: await withTransfer(env, results.slice(0, PAGE)),
       more: results.length > PAGE,
     })
   }
-  if (request.method !== "POST") return problem(405)
+  if (request.method !== "POST" && !(purchases && request.method === "DELETE")) return problem(405)
   if (request.headers.get("origin") !== url.origin) return problem(403)
   if (!request.headers.get("content-type")?.startsWith("application/json")) return problem(415)
+  if (purchases) {
+    const failed = await changePurchase(env, Number(number), request.method, await request.json())
+    if (failed) return failed
+    const [order] = (await read("where o.number = ?::integer", Number(number))).results
+    return order ? reply({ order }) : problem(404)
+  }
   const { status } = ((await request.json()) ?? {}) as { status?: Stage }
   const from = (Object.keys(stages) as Stage[]).filter((s) => nextStages[s].includes(status!))
   if (!from.length) return problem(400)
