@@ -50,7 +50,7 @@ export function Header() {
     </header>
   )
 }
-export function Hero({ loading, view }: { loading: boolean; view: View }) {
+export function Hero({ view }: { view: View }) {
   const featured = products[0]
   return (
     <section id="inicio" className="w hero">
@@ -65,8 +65,7 @@ export function Hero({ loading, view }: { loading: boolean; view: View }) {
           Ver productos
         </a>
       </div>
-      {loading && <div className="heroimg" />}
-      {!loading && featured && (
+      {featured && (
         <a
           className="heroimg"
           href={linkOf(featured)}
@@ -165,30 +164,17 @@ function CardAction({
     </div>
   )
 }
-/** Mientras llegan los productos, o si no se pudieron leer. */
-export function Waiting({ failed, retry }: { failed: boolean; retry: () => void }) {
+/** Cuando no se pudieron leer los productos. */
+export function Waiting({ retry }: { retry: () => void }) {
   return (
     <section id="productos" className="w sec waiting">
       <h2>Productos</h2>
-      {failed ? (
-        <div className="none">
-          <p role="alert">No pudimos cargar los productos.</p>
-          <button type="button" className="go press" onClick={retry}>
-            Reintentar
-          </button>
-        </div>
-      ) : (
-        <>
-          <p className="sr-only" role="status">
-            Cargando productos…
-          </p>
-          <div className="products" aria-hidden="true">
-            {[1, 2, 3].map((n) => (
-              <div className="hold" key={n} />
-            ))}
-          </div>
-        </>
-      )}
+      <div className="none">
+        <p role="alert">No pudimos cargar los productos.</p>
+        <button type="button" className="go press" onClick={retry}>
+          Reintentar
+        </button>
+      </div>
     </section>
   )
 }

@@ -7,6 +7,9 @@ import { Footer } from "./terms"
 import { AdsConsent } from "./ads"
 import { trackProduct } from "@/lib/pixel"
 import { useCatalog } from "./use-catalog"
+import { ShoreHero, ShoeStory } from "./shore"
+import { usePack } from "./pack-buy"
+import { PACK_ID } from "@/lib/pack"
 const DEFAULT_SORT = sorts[0]
 /** Guarda lo elegido en la dirección, para volver atrás, recargar o compartir el enlace. Conserva el resto, como los datos de un anuncio. */
 function remember(changes: Record<string, string>, section = "", replace = false) {
@@ -24,10 +27,15 @@ function goTo(section: string) {
   target?.focus({ preventScroll: true })
 }
 export function Store() {
-  const { state, load } = useCatalog()
+  const catalog = useCatalog()
+  const { state, load } = catalog
   const loaded = state === "ready"
   const shop = useShop(loaded)
   const { add, bag, change, customer, likes, openBag, save, update } = shop
+  const pack = usePack(shop, catalog)
+  // Mientras cargan se supone lo de hoy: las zapatillas son el único producto.
+  const alone = state === "loading" || (loaded && products.length === 1 && !!pack.pack)
+  const featured = alone || !!pack.pack
   const [tab, setTab] = useState(ALL)
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
@@ -48,6 +56,7 @@ export function Store() {
     if (!loaded) return
     const id = restore()
     if (id) trackProduct(id)
+    else if (products.length === 1 && byId(PACK_ID)) trackProduct(PACK_ID)
     // Los productos llegan después de abrir la página y mueven lo que hay debajo: se vuelve a la sección pedida.
     const section = id ? "producto" : location.hash.slice(1)
     if (section) goTo(section)
@@ -72,64 +81,70 @@ export function Store() {
     setTab(category)
   }
   return (
-    <div className="pg">
-      <a className="skip" href="#productos">
-        Saltar al catálogo
+    <div className={featured ? "pg sea" : "pg"}>
+      <a className="skip" href={alone ? "#comprar" : "#productos"}>
+        {alone ? "Saltar a la compra" : "Saltar al catálogo"}
       </a>
-      <Header />
+      {featured ? <ShoreHero alone={alone} pack={pack} /> : <Header />}
       <main>
-        <Hero loading={state === "loading"} view={view} />
-        {loaded ? (
-          <>
-            <Categories
-              pick={(e, c) => {
-                if (!follow(e, { categoria: c }, "productos")) return
-                setTab(c)
-                setQuery("")
-              }}
-            />
-            <Products
-              tab={tab}
-              pick={pick}
-              sort={sort}
-              order={(next) => {
-                remember({ orden: next === DEFAULT_SORT ? "" : next }, "", true)
-                setSort(next)
-              }}
-              query={query}
-              search={setQuery}
-              likes={likes}
-              save={save}
-              bag={bag}
-              add={add}
-              update={update}
-              view={view}
-            />
-            {shown && (
-              <Detail
-                product={shown}
-                bag={bag}
-                region={customer.region}
-                add={add}
-                buyNow={(line) => {
-                  shop.put([line])
-                  shop.proceed(addLines(bag, [line]))
-                }}
-                openBag={openBag}
-              />
-            )}
-          </>
+        {alone ? (
+          <ShoeStory pack={pack} shop={shop} />
         ) : (
-          <Waiting failed={state === "error"} retry={load} />
+          <>
+            {!featured && <Hero view={view} />}
+            {loaded ? (
+              <>
+                <Categories
+                  pick={(e, c) => {
+                    if (!follow(e, { categoria: c }, "productos")) return
+                    setTab(c)
+                    setQuery("")
+                  }}
+                />
+                <Products
+                  tab={tab}
+                  pick={pick}
+                  sort={sort}
+                  order={(next) => {
+                    remember({ orden: next === DEFAULT_SORT ? "" : next }, "", true)
+                    setSort(next)
+                  }}
+                  query={query}
+                  search={setQuery}
+                  likes={likes}
+                  save={save}
+                  bag={bag}
+                  add={add}
+                  update={update}
+                  view={view}
+                />
+                {shown && (
+                  <Detail
+                    product={shown}
+                    bag={bag}
+                    region={customer.region}
+                    add={add}
+                    buyNow={(line) => {
+                      shop.put([line])
+                      shop.proceed(addLines(bag, [line]))
+                    }}
+                    openBag={openBag}
+                  />
+                )}
+              </>
+            ) : (
+              <Waiting retry={load} />
+            )}
+            <Shipping
+              region={customer.region}
+              choose={(region) => {
+                change("region", region)
+                change("comuna", "")
+              }}
+            />
+            <Faq />
+          </>
         )}
-        <Shipping
-          region={customer.region}
-          choose={(region) => {
-            change("region", region)
-            change("comuna", "")
-          }}
-        />
-        <Faq />
       </main>
       <Footer>
         <a href="#envio">Envío</a>
