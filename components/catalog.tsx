@@ -549,7 +549,7 @@ export function Faq() {
           <summary>¿Cómo compro?</summary>
           <p>
             Agrega productos al carro, escribe tus datos de entrega y envía el pedido por WhatsApp. Pagas
-            por transferencia cuando la tienda lo confirma. No necesitas una cuenta.
+            por transferencia con los datos que te mostramos al terminar. No necesitas una cuenta.
           </p>
         </details>
       </div>

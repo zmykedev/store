@@ -1,6 +1,6 @@
 import type { Bindings } from "./api"
 import { reply } from "./reply.ts"
-import { readSettings, readTerms, transferMessage } from "./settings.ts"
+import { bankText, readSettings, readTerms, transferMessage } from "./settings.ts"
 import {
   type Customer,
   type Item,
@@ -89,7 +89,10 @@ export async function placeOrder(env: Bindings, body: unknown) {
       .bind(given!.request)
       .first<SavedOrder>()
     if (!order) return null
-    const { number, items, subtotal, shipping, total } = order
+    const { number, items, subtotal, shipping, total, status } = order
+    // La cuenta va solo en la respuesta de un pedido guardado y sin pagar, nunca en las condiciones públicas.
+    const unpaid = status === "new" || status === "confirmed"
+    const bank = unpaid ? (await readSettings(env.DB)).bank : null
     return reply({
       number,
       items,
@@ -97,6 +100,7 @@ export async function placeOrder(env: Bindings, body: unknown) {
       shipping,
       total,
       text: orderText(order),
+      transfer: bank ? bankText(bank) : null,
       whatsapp: whatsappLink(
         current.whatsapp!,
         "Hola, quiero confirmar mi pedido.\n\n" + orderText(order),

@@ -155,18 +155,23 @@ export async function saveSetting(db: Bindings["DB"], section: unknown, input: u
     .run()
   return null
 }
-/** Mensaje con los datos para transferir. El dueño lo envía por WhatsApp cuando confirma el pedido. */
-export const transferMessage = (order: { name: string; number: number; total: number }, bank: Bank) =>
+/** La cuenta en texto. Solo la reciben el dueño y quien acaba de hacer un pedido. */
+export const bankText = (bank: Bank) =>
   [
-    `Hola, ${order.name}. Confirmamos tu pedido ${order.number}.`,
-    `Total a transferir: ${money(order.total)}`,
-    "",
     `Titular: ${bank.holder}`,
     `RUT: ${bank.rut}`,
     `Banco: ${bank.bank}`,
     `Tipo de cuenta: ${bank.type}`,
     `Número de cuenta: ${bank.number}`,
     `Correo: ${bank.email}`,
+  ].join("\n")
+/** Mensaje con los datos para transferir. El dueño lo envía por WhatsApp cuando confirma el pedido. */
+export const transferMessage = (order: { name: string; number: number; total: number }, bank: Bank) =>
+  [
+    `Hola, ${order.name}. Confirmamos tu pedido ${order.number}.`,
+    `Total a transferir: ${money(order.total)}`,
+    "",
+    bankText(bank),
     "",
     `Escribe "Pedido ${order.number}" en el comentario y envíanos el comprobante por este chat.`,
   ].join("\n")

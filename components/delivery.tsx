@@ -21,6 +21,8 @@ export type Placed = {
   shipping: number
   total: number
   text: string
+  /** Datos para transferir, o null si la tienda todavía no los guarda. */
+  transfer: string | null
   whatsapp: string
 }
 export type Amounts = { subtotal: number; shipping: number | null }
@@ -199,7 +201,7 @@ export function Delivery({
         </div>
       </div>
       <p className="note">
-        Pagas por transferencia después de confirmarlo por WhatsApp. Usamos tus datos para entregarte el
+        Pagas por transferencia después de hacer el pedido. Usamos tus datos para entregarte el
         pedido: <a href={POLICIES + "#privacidad"}>privacidad</a>.
       </p>
       <div className="end">
@@ -224,21 +226,37 @@ export function Delivery({
 
 /** Confirmación escrita del pedido, con el paso que falta: enviarlo por WhatsApp. */
 export function Confirmation({ order, customer }: { order: Placed; customer: Customer }) {
-  const [copied, setCopied] = useState<boolean | null>(null)
-  const copy = () =>
-    navigator.clipboard.writeText(order.text).then(
-      () => setCopied(true),
-      () => setCopied(false),
+  const [copied, setCopied] = useState("")
+  const copy = (text: string, done: string) =>
+    navigator.clipboard.writeText(text).then(
+      () => setCopied(done),
+      () => setCopied("No pudimos copiarlo. Guarda una captura."),
     )
   return (
     <div className="pcol">
       <p>
-        Guardamos tu pedido con el número <b>{order.number}</b>. Envíalo por WhatsApp para que la tienda
-        lo confirme y te mande los datos para transferir.
+        Guardamos tu pedido con el número <b>{order.number}</b>.{" "}
+        {order.transfer
+          ? "Envíalo por WhatsApp y manda el comprobante por ese chat cuando transfieras."
+          : "Envíalo por WhatsApp para que la tienda lo confirme y te mande los datos para transferir."}
       </p>
       <a className="go press" href={order.whatsapp} target="_blank" rel="noopener noreferrer">
         Enviar por WhatsApp
       </a>
+      {order.transfer && (
+        <div>
+          <b>Datos para transferir {money(order.total)}</b>
+          <p className="acct">{order.transfer}</p>
+          <p>Escribe «Pedido {order.number}» en el comentario.</p>
+          <button
+            type="button"
+            className="lnk"
+            onClick={() => copy(order.transfer!, "Datos para transferir copiados.")}
+          >
+            Copiar los datos para transferir
+          </button>
+        </div>
+      )}
       <div>
         {order.items.map((i) => (
           <div className="sum" key={i.product + i.variant}>
@@ -262,11 +280,11 @@ export function Confirmation({ order, customer }: { order: Placed; customer: Cus
         <br />
         {customer.name}, {placeOf(customer)}. {deliveries[customer.delivery]}.
       </p>
-      <button type="button" className="lnk" onClick={copy}>
+      <button type="button" className="lnk" onClick={() => copy(order.text, "Detalle copiado.")}>
         Copiar el detalle
       </button>
       <p className="note" role="status">
-        {copied === null ? "" : copied ? "Detalle copiado." : "No pudimos copiarlo. Guarda una captura."}
+        {copied}
       </p>
     </div>
   )

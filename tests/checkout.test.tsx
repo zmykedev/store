@@ -12,6 +12,7 @@ const placed = {
   shipping: 9990,
   total: 44980,
   text: "Pedido 1001",
+  transfer: null as string | null,
   whatsapp: "https://wa.me/56911112222?text=Pedido%201001",
 }
 type Answer = [unknown, number?]
@@ -77,6 +78,21 @@ it("compra como invitado: datos, pedido guardado y WhatsApp", async () => {
   expect(await screen.findByText(/No pudimos copiarlo/)).toBeVisible()
   hit("Seguir comprando")
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+})
+it("muestra y copia los datos para transferir al terminar el pedido", async () => {
+  const transfer = "Banco: Uno\nNúmero de cuenta: 12345"
+  server(terms, [{ ...placed, transfer }])
+  await start()
+  fill()
+  hit("Hacer el pedido")
+  expect(await screen.findByText(/Número de cuenta: 12345/)).toBeVisible()
+  expect(dialog().getByText("Datos para transferir $44.980")).toBeVisible()
+  expect(JSON.stringify({ ...localStorage })).not.toContain("12345")
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal("navigator", { clipboard: { writeText } })
+  hit("Copiar los datos para transferir")
+  expect(await screen.findByText("Datos para transferir copiados.")).toBeVisible()
+  expect(writeText).toHaveBeenCalledWith(transfer)
 })
 it("dice qué dato falta o está mal, y lleva al primero", async () => {
   const sent = server(terms)

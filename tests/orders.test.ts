@@ -242,8 +242,11 @@ it("lista del más nuevo al más antiguo, por estado y por páginas", async () =
   expect(page).toMatchObject({ more: true })
   expect(page.orders).toHaveLength(50)
 })
-it("entrega los datos para transferir solo en pedidos confirmados", async () => {
-  const { number } = await (await place()).json()
+it("entrega la cuenta a quien hace un pedido y en la administración al confirmarlo", async () => {
+  const mine = order()
+  const before = await (await send("orders", "POST", mine)).json()
+  expect(before.transfer).toBeNull()
+  const { number } = before
   const bank = { holder: "Yo", rut: "11.111.111-1", bank: "Banco", type: "Vista", number: "12345" }
   expect(await saveSetting(env.DB, "bank", { ...bank, email: "yo@tienda.cl" })).toBeNull()
   const read = async () => (await (await owner()).json()).orders[0].transfer
@@ -252,5 +255,9 @@ it("entrega los datos para transferir solo en pedidos confirmados", async () => 
   expect(confirmed.transfer).toContain("Total a transferir: $28.980")
   expect(await read()).toContain("Pedido " + number)
   const other = await (await place({ items: [items[1]], total: 8990 })).json()
-  expect(JSON.stringify(other)).not.toContain("12345")
+  expect(other.transfer).toContain("Número de cuenta: 12345")
+  expect(await (await place({ total: 1 })).text()).not.toContain("12345")
+  // La misma clave de un pedido ya pagado no vuelve a entregar la cuenta.
+  await move(number, "paid")
+  expect((await (await send("orders", "POST", mine)).json()).transfer).toBeNull()
 })

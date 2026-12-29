@@ -26,7 +26,7 @@ Desde el panel se pueden agregar HU propias (códigos `N-`) y cambiar estados. E
 Una página nueva necesita también su ruta en `worker/index.ts`.
 
 ## Pedidos
-Se compra como invitado: carro, datos de entrega y WhatsApp. `POST /api/orders` guarda el pedido con su número y devuelve el enlace de WhatsApp con el detalle escrito; el pago es por transferencia. Los precios salen siempre de la base. Si el total cambió respecto del que vio el cliente, el pedido no se guarda hasta que lo acepte.
+Se compra como invitado: carro, datos de entrega y WhatsApp. `POST /api/orders` guarda el pedido con su número y devuelve el enlace de WhatsApp con el detalle escrito y los datos para transferir. Los precios salen siempre de la base. Si el total cambió respecto del que vio el cliente, el pedido no se guarda hasta que lo acepte.
 
 La tienda no recibe pedidos mientras falten el número de WhatsApp o las condiciones de envío, que se escriben en `/admin/`.
 
@@ -37,7 +37,7 @@ La tabla `sandbox_orders` quedó del pago de prueba anterior y ya no se usa. Mer
 ## Condiciones de la tienda
 WhatsApp, datos del vendedor, envío, devoluciones y cuenta bancaria se escriben en `/admin/`, en «Datos de la tienda», y se guardan en la tabla `store_settings`. No van en el código, porque el repositorio es público.
 
-- `GET /api/tienda` publica todo menos la cuenta bancaria, que solo lee la administración.
+- `GET /api/tienda` publica todo menos la cuenta bancaria, que solo reciben la administración y quien acaba de hacer un pedido.
 - Mientras falte un dato, la tienda y `/politicas/` dicen que se publicará, en vez de prometerlo.
 - `lib/terms.ts` calcula el envío (`shippingFor`) y guarda el horario, los 10 días de devolución y los 6 meses de garantía.
 - El texto de las políticas está en `components/policies.tsx`.

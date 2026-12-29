@@ -1002,6 +1002,10 @@ a.buy:hover {
   justify-content: space-between;
   gap: 16px;
 }
+.acct {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .sum > :last-child {
   text-align: right;
   white-space: nowrap;

@@ -110,8 +110,8 @@ export function Policies() {
             <section id="pago">
               <h2>Pago</h2>
               <p>
-                Pagas por transferencia bancaria. Cuando confirmamos tu pedido, te enviamos los datos de
-                la cuenta por WhatsApp. No los publicamos en la tienda.
+                Pagas por transferencia bancaria. Al hacer tu pedido te mostramos los datos de la cuenta;
+                si no aparecen, te los enviamos por WhatsApp.
               </p>
               <p>
                 Los precios están en pesos chilenos e incluyen IVA. El total del pedido suma el despacho.
