@@ -254,3 +254,56 @@ it("entrega los datos para transferir solo en pedidos confirmados", async () => 
   const other = await (await place({ items: [items[1]], total: 8990 })).json()
   expect(JSON.stringify(other)).not.toContain("12345")
 })
+it("anota las compras de un pedido pagado, sin mostrarlas al cliente", async () => {
+  await db.exec(`insert into variant_suppliers (variant_id, url, cost)
+    select id, 'https://proveedor.example/1', 2000 from variants where name = 'Azul'`)
+  const same = order()
+  const { number } = await (await send("orders", "POST", same)).json()
+  const buy = (data: unknown, method = "POST", headers = {}) =>
+    owner(`/${number}/purchases`, method, data, headers)
+  const purchase = { supplierOrder: "8123 4567", tracking: "", cost: 2000 }
+  expect((await buy(purchase)).status).toBe(409)
+  await move(number, "confirmed")
+  await move(number, "paid")
+  for (const wrong of [
+    null,
+    {},
+    { ...purchase, supplierOrder: "<b>" },
+    { ...purchase, tracking: "a b" },
+    { ...purchase, cost: 1.5 },
+    { ...purchase, cost: "1" },
+    { ...purchase, cost: -1 },
+  ])
+    expect((await buy(wrong)).status, JSON.stringify(wrong)).toBe(422)
+  const first = await (await buy(purchase)).json()
+  expect(first.order).toMatchObject({
+    supplies: [
+      { variant: "Azul", quantity: 1, url: "https://proveedor.example/1", cost: 2000 },
+      { variant: "Blanca", quantity: 2, url: null, cost: null },
+    ],
+    purchases: [{ supplierOrder: "81234567", tracking: null, cost: 2000 }],
+  })
+  // El mismo número corrige la compra anterior.
+  await buy({ ...purchase, tracking: "lp00123cl", cost: null })
+  await buy({ supplierOrder: "999" })
+  await move(number, "shipped")
+  const { waiting, orders } = await (await owner()).json()
+  expect(waiting).toBe(0)
+  expect(orders[0].purchases).toEqual([
+    { supplierOrder: "81234567", tracking: "LP00123CL", cost: null },
+    { supplierOrder: "999", tracking: null, cost: null },
+  ])
+  expect(await (await send("orders", "POST", same)).text()).not.toMatch(/proveedor|8123|LP00123CL/)
+  expect((await buy({}, "DELETE")).status).toBe(400)
+  const left = await (await buy({ supplierOrder: "999" }, "DELETE")).json()
+  expect(left.order.purchases).toHaveLength(1)
+  expect((await owner("/1/purchases", "DELETE", { supplierOrder: "999" })).status).toBe(404)
+  expect((await buy(undefined, "GET")).status).toBe(405)
+  expect((await buy(purchase, "POST", { origin: "https://otra.example" })).status).toBe(403)
+  expect((await buy(purchase, "POST", { cookie: "" })).status).toBe(401)
+})
+it("cuenta los pedidos nuevos aunque se filtre por otro estado", async () => {
+  await place()
+  await place()
+  expect(await (await owner("?status=paid")).json()).toMatchObject({ waiting: 2, orders: [] })
+})

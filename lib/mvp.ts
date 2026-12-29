@@ -142,7 +142,12 @@ export const plan: Story[] = [
     sprint: "S2",
     title: "Seguimiento de pedidos",
     story: "Como dueño, quiero ver los pedidos y cambiar su estado, para saber cuáles cobrar y despachar.",
-    criteria: ["Nuevo, confirmado, pagado, despachado y cancelado", "Confirmar un pedido descuenta el stock"],
+    criteria: [
+      "Nuevo, confirmado, pagado, despachado y cancelado",
+      "Confirmar un pedido descuenta el stock",
+      "Avisa cuántos pedidos nuevos hay",
+      "Muestra qué comprar en AliExpress y guarda el código de seguimiento",
+    ],
     priority: "alta",
     status: "done",
   },

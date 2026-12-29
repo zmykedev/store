@@ -1,10 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { money } from "@/lib/store"
-import { deliveries, nextStages, placeOf, stages, type Order, type Stage } from "@/lib/order"
+import {
+  deliveries,
+  nextStages,
+  placeOf,
+  shippedText,
+  stages,
+  type Order,
+  type Purchase,
+  type Stage,
+} from "@/lib/order"
 import { whatsappLink } from "@/lib/terms"
+import { Purchases, type Supply } from "./purchases"
 
 /** `transfer`: mensaje con los datos bancarios, solo en pedidos confirmados. */
-type Saved = Order & { status: Stage; createdAt: string; transfer?: string }
+export type Saved = Order & {
+  status: Stage
+  createdAt: string
+  transfer?: string
+  supplies: Supply[]
+  purchases: Purchase[]
+}
 type Filter = Stage | ""
 const actions: Partial<Record<Stage, string>> = {
   confirmed: "Confirmar pedido",
@@ -85,15 +101,24 @@ function Card({ order, moved }: { order: Saved; moved: (order: Saved) => void })
         href={whatsappLink(
           order.phone.replace("+", ""),
           order.transfer ??
-            `Hola, ${order.name}. Te escribimos por tu pedido ${order.number}, de ${money(order.total)}.`,
+            (order.status === "shipped"
+              ? shippedText(order, order.purchases)
+              : `Hola, ${order.name}. Te escribimos por tu pedido ${order.number}, de ${money(order.total)}.`),
         )}
         target="_blank"
         rel="noopener noreferrer"
       >
-        {order.transfer ? "Enviar datos para transferir" : "Escribir por WhatsApp"}
+        {order.transfer
+          ? "Enviar datos para transferir"
+          : order.status === "shipped"
+            ? "Avisar que va en camino"
+            : "Escribir por WhatsApp"}
       </a>
       {order.status === "confirmed" && !order.transfer && (
         <p className="note">Guarda los datos de tu cuenta bancaria para enviarlos desde aquí.</p>
+      )}
+      {(order.status === "paid" || order.status === "shipped") && (
+        <Purchases order={order} saved={moved} />
       )}
       {error && (
         <p className="err" role="alert">
@@ -132,6 +157,7 @@ export function Orders() {
   const [filter, setFilter] = useState<Filter>("")
   const [orders, setOrders] = useState<Saved[]>([])
   const [more, setMore] = useState(false)
+  const [waiting, setWaiting] = useState(0)
   const [state, setState] = useState<"loading" | "ready" | "error">("loading")
   // Si se cambia el filtro antes de recibir la respuesta anterior, esa respuesta se descarta.
   const latest = useRef(0)
@@ -143,10 +169,11 @@ export function Orders() {
         cache: "no-store",
       })
       if (!response.ok) throw Error(String(response.status))
-      const data = (await response.json()) as { orders: Saved[]; more: boolean }
+      const data = (await response.json()) as { orders: Saved[]; more: boolean; waiting: number }
       if (turn !== latest.current) return
       setOrders((old) => (before ? [...old, ...data.orders] : data.orders))
       setMore(data.more)
+      setWaiting(data.waiting)
       setState("ready")
     } catch {
       if (turn === latest.current) setState("error")
@@ -159,6 +186,13 @@ export function Orders() {
   return (
     <section className="pcol" aria-labelledby="pedidos">
       <h2 id="pedidos">Pedidos</h2>
+      {waiting > 0 && (
+        <p className="tag">
+          {waiting === 1
+            ? "Tienes 1 pedido nuevo por confirmar."
+            : `Tienes ${waiting} pedidos nuevos por confirmar.`}
+        </p>
+      )}
       <label className="fld">
         <span>Estado</span>
         <select
@@ -182,7 +216,10 @@ export function Orders() {
         <Card
           key={order.number}
           order={order}
-          moved={(next) => setOrders((all) => all.map((o) => (o.number === next.number ? next : o)))}
+          moved={(next) => {
+            if (order.status === "new" && next.status !== "new") setWaiting((n) => n - 1)
+            setOrders((all) => all.map((o) => (o.number === next.number ? next : o)))
+          }}
         />
       ))}
       {state === "loading" && <p role="status">Cargando pedidos…</p>}
@@ -198,6 +235,18 @@ export function Orders() {
       )}
       {state === "ready" && !orders.length && (
         <p role="status">{filter ? "No hay pedidos en este estado." : "Todavía no hay pedidos."}</p>
+      )}
+      {state === "ready" && (
+        <button
+          type="button"
+          className="lnk"
+          onClick={() => {
+            setOrders([])
+            void load(filter)
+          }}
+        >
+          Buscar pedidos nuevos
+        </button>
       )}
       {state === "ready" && more && (
         <button type="button" className="line2 press" onClick={() => load(filter, last)}>

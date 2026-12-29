@@ -79,6 +79,18 @@ export type Order = Customer & {
 }
 export const placeOf = (o: Customer) =>
   [o.address, o.extra, o.comuna, o.region].filter(Boolean).join(", ")
+/** Una compra al proveedor para cumplir un pedido. Interna: el cliente solo recibe `tracking`. */
+export type Purchase = { supplierOrder: string; tracking: string | null; cost: number | null }
+/** Aviso de despacho para el cliente, con los códigos de seguimiento que ya se conocen. */
+export const shippedText = (o: Pick<Order, "name" | "number">, purchases: Purchase[]) => {
+  const codes = [...new Set(purchases.flatMap((p) => p.tracking ?? []))]
+  return (
+    `Hola, ${o.name}. Tu pedido ${o.number} va en camino.` +
+    (codes.length
+      ? ` ${codes.length > 1 ? "Códigos" : "Código"} de seguimiento: ${codes.join(", ")}.`
+      : "")
+  )
+}
 /** El pedido completo en texto: es el mensaje de WhatsApp y también el comprobante que copia el cliente. */
 export const orderText = (o: Order) =>
   [
