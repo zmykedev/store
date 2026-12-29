@@ -2201,6 +2201,15 @@ progress::-moz-progress-bar {
     padding-bottom: 170px;
   }
 }
+/* Con el carro vacío caben en una fila; así no tapa el botón de la portada */
+@media (min-width: 350px) and (max-width: 800px) {
+  body:not(:has(.float.has)) .wsp {
+    bottom: 12px;
+    gap: 8px;
+    min-height: 64px;
+    padding: 6px 10px;
+  }
+}
 
 .adm:has(.goods) {
   max-width: 760px;
