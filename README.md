@@ -31,6 +31,10 @@ Desde el panel se pueden agregar HU propias (códigos `N-`) y cambiar estados. E
 
 Una página nueva necesita también su ruta en `worker/index.ts`.
 
+## Landing de envíos a todo Chile
+
+`/envios-a-todo-chile/` presenta la tienda por su envío, no por un producto. Se llega desde el encabezado de la portada y vuelve con «Ver tienda». El costo, el envío gratis y el plazo salen de las condiciones guardadas en `/admin/`; mientras falten, no promete ninguno. Las regiones y el cálculo de las fechas están en `lib/chile.ts`, que descuenta fines de semana y los feriados de fecha fija.
+
 ## Pedidos
 
 Se compra como invitado: carro, datos de entrega y WhatsApp. `POST /api/orders` guarda el pedido con su número y devuelve el enlace de WhatsApp con el detalle escrito; el pago es por transferencia. Los precios salen siempre de la base. Si el total cambió respecto del que vio el cliente, el pedido no se guarda hasta que lo acepte.
@@ -101,7 +105,10 @@ Los modelos se crean con [Sculta](https://github.com/wrong-nebula/sculta), que n
 node modelos/zapatilla.mjs > /tmp/zapatilla.sculta
 npx -y sculta-3d@0.6.0 eval --strict --scene --out public/modelos/zapatilla.glb /tmp/zapatilla.sculta
 npx -y sculta-3d@0.6.0 eval --strict --scene --out public/modelos/lugares.glb modelos/lugares.sculta
+npx -y sculta-3d@0.6.0 eval --strict --scene --out public/modelos/envios.glb modelos/envios.sculta
 ```
+
+`components/three/chile.ts` dibuja el mapa de la landing de envíos; sus imágenes fijas están en `public/images/envios/`. `modelos/relieve.py` crea `public/modelos/chile-*.webp` con alturas de [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) y el contorno de [Natural Earth](https://www.naturalearthdata.com/) (paquete `world-atlas`). Si cambia el mapa, hay que copiar a `chile.ts` los números que imprime.
 
 ## Píxel de Meta
 

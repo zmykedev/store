@@ -1,0 +1,403 @@
+/* Landing de envíos a todo Chile. Cada escena tiene su imagen fija; el lienzo 3D la tapa cuando está listo. */
+.chile .scene {
+  overflow: hidden;
+  background: var(--ink) center / cover no-repeat;
+}
+.chile .scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.chile .scene canvas[data-ready] {
+  opacity: 1;
+}
+.chile .scene-pais {
+  background-image: url("/images/envios/pais.webp");
+}
+.chile .scene-region {
+  background-image: url("/images/envios/region.webp");
+}
+.chile .scene-caja {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.25;
+  border-radius: 20px;
+  background-color: var(--soft);
+  background-image: url("/images/envios/caja.webp");
+}
+.chile-top,
+.regions {
+  position: relative;
+  background: var(--ink);
+  color: #fff;
+  isolation: isolate;
+}
+.chile-top > .scene,
+.regions > .scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.chile-top a:not(.go),
+.regions a {
+  color: #fff;
+}
+:is(.chile-top, .regions) :focus-visible {
+  outline-color: var(--lime);
+}
+.regions:focus {
+  outline: none;
+}
+.chile-top .ico {
+  background: var(--lime);
+  color: var(--ink);
+}
+.chile-top {
+  min-height: max(640px, min(100svh, 880px));
+}
+.chile-text {
+  max-width: 620px;
+  margin-left: 43%;
+  padding: clamp(12px, 5vh, 44px) 0 48px;
+}
+.chile-text h1 {
+  font-size: clamp(54px, 7.4vw, 108px);
+  line-height: 0.96;
+}
+.chile-text p {
+  max-width: 24em;
+  margin: 24px 0 28px;
+  font-size: 20px;
+}
+
+.regions {
+  padding: 104px 0 72px;
+}
+/* El texto va sobre el mar: el relieve aparece hacia la derecha. */
+.regions > .scene::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--ink) 37%, rgb(18 54 58 / 0) 49%);
+  content: "";
+}
+.regions h2 {
+  max-width: 10em;
+  font-size: clamp(36px, 4.4vw, 62px);
+  text-wrap: wrap;
+}
+.region-cost {
+  max-width: 24em;
+  min-height: 176px;
+  margin: 28px 0 24px;
+  font-size: 18px;
+}
+.region-cost b {
+  display: block;
+  margin: 4px 0 12px;
+  color: var(--lime);
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.region-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 440px;
+}
+.region-list button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r);
+  background: #1d4a4f;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.region-list [aria-pressed="true"] {
+  background: var(--lime);
+  color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .chile-top a:not(.go):hover {
+    color: var(--lime);
+  }
+  .region-list [aria-pressed="false"]:hover {
+    background: #2a6067;
+  }
+}
+
+.pair-up {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 40px 88px;
+  align-items: center;
+}
+.pair-up h2 + p {
+  max-width: 34em;
+  margin-top: 20px;
+  font-size: 19px;
+}
+.calc {
+  padding: clamp(24px, 3.4vw, 44px);
+  border-radius: 20px;
+  background: var(--soft);
+  font-size: 18px;
+}
+.calc label > span,
+.calc p:not(.note) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.calc b,
+.calc label > span,
+.calc-total {
+  font-weight: 600;
+}
+.calc label b {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+.calc input {
+  width: 100%;
+  height: 44px;
+  margin: 10px 0 14px;
+  accent-color: var(--ink);
+}
+.calc-total b {
+  font-size: clamp(40px, 4.4vw, 60px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+.calc .note {
+  margin-top: 12px;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.days > span {
+  color: var(--mut);
+  font-size: 15px;
+}
+.days > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: clamp(60px, 6.4vw, 84px);
+  padding: 8px 10px;
+  border-radius: var(--r);
+  background: var(--soft);
+}
+.days b {
+  font-size: 20px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.days small {
+  font-size: 14px;
+  line-height: 1.1;
+}
+.days :is(.past, .holiday) {
+  color: var(--mut);
+}
+.days .today {
+  background: var(--ink);
+  color: #fff;
+}
+.days .arrives {
+  background: var(--lime);
+}
+
+.buy-steps h2 {
+  max-width: 13em;
+}
+.buy-steps > div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 24px 56px;
+  align-items: center;
+  margin-top: 44px;
+}
+.buy-steps ol {
+  display: grid;
+  gap: 8px;
+}
+.buy-steps button {
+  width: 100%;
+  padding: 20px 24px;
+  border-radius: 16px;
+  text-align: left;
+  transition: background-color 160ms ease;
+}
+.buy-steps [aria-pressed="true"] {
+  background: var(--soft);
+}
+.buy-steps b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.on-sale > div {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: 28px 56px;
+  align-items: end;
+  margin-top: 44px;
+}
+.on-sale .photo {
+  height: auto;
+  aspect-ratio: 1.35;
+}
+.on-sale > div > div {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.on-sale h3 {
+  font-size: 32px;
+  letter-spacing: -0.03em;
+}
+.on-sale b {
+  font-size: 22px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.on-sale > .line2 {
+  width: fit-content;
+  margin-top: 40px;
+  text-decoration: none;
+}
+.promises {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px 88px;
+}
+.promises h2 {
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.promises h2 b {
+  display: block;
+  margin-bottom: 18px;
+  font-size: clamp(72px, 9vw, 124px);
+  line-height: 0.95;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+.promises p {
+  max-width: 34em;
+  margin-top: 8px;
+}
+.chile-end {
+  margin-top: 136px;
+  padding: clamp(72px, 8vw, 120px) 0;
+  background: var(--lime);
+}
+.chile-end h2 {
+  max-width: 9em;
+  margin-bottom: 32px;
+  font-size: clamp(46px, 8.4vw, 116px);
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+}
+.chile-end .go {
+  background: var(--ink);
+  color: #fff;
+}
+.chile .foot {
+  padding-top: 56px;
+  padding-bottom: 0;
+}
+/* Deja a la vista el final de la página, sobre el botón de WhatsApp. */
+.chile .credit {
+  padding-top: 20px;
+  padding-bottom: 120px;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+@media (max-width: 800px) {
+  .chile .scene-pais {
+    background-image: url("/images/envios/pais-telefono.webp");
+  }
+  .chile .scene-region {
+    background-image: url("/images/envios/region-telefono.webp");
+  }
+  /* El mapa va debajo del texto, no detrás. */
+  .chile-top,
+  .regions {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .chile-top > .w,
+  .regions > .w {
+    width: 100%;
+  }
+  .chile-top > .scene,
+  .regions > .scene {
+    position: relative;
+    order: 1;
+    height: 460px;
+  }
+  .regions > .scene {
+    height: 400px;
+    margin-top: 20px;
+  }
+  .regions > .scene::after {
+    content: none;
+  }
+  .chile-text {
+    margin-left: 0;
+    padding: 20px 0 0;
+  }
+  .chile-text h1 {
+    font-size: clamp(44px, 13.6vw, 72px);
+  }
+  .chile-text p {
+    margin: 18px 0 22px;
+  }
+  .regions {
+    padding: 72px 0 0;
+  }
+  .region-cost {
+    min-height: 162px;
+    margin-bottom: 20px;
+  }
+  .region-list {
+    display: flex;
+    max-width: none;
+    margin: 0 -20px;
+    padding: 4px 20px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .region-list button {
+    flex: none;
+  }
+  .pair-up,
+  .buy-steps > div,
+  .on-sale > div,
+  .promises {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chile-end {
+    margin-top: 72px;
+  }
+  .chile .credit {
+    padding-bottom: 96px;
+  }
+}

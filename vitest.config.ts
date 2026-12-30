@@ -19,11 +19,13 @@ export default defineConfig({
                   ? "admin"
                   : id.includes("zapatillas")
                     ? "pack"
-                    : id.includes("politicas")
-                      ? "policies"
-                      : id.includes("404")
-                        ? "unknown"
-                        : "store",
+                    : id.includes("envios")
+                      ? "chile"
+                      : id.includes("politicas")
+                        ? "policies"
+                        : id.includes("404")
+                          ? "unknown"
+                          : "store",
             )
           )
       },
