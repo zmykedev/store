@@ -121,6 +121,8 @@
 .turn .scene {
   aspect-ratio: 1.4;
   touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .turn .scene[tabindex] {
   cursor: grab;
@@ -296,35 +298,31 @@
     display: flex;
     flex-direction: column;
     min-height: max(640px, min(100svh, 860px));
+    overflow: hidden;
   }
   .shore .head {
     width: 100%;
   }
+  /* La cámara muestra siempre la misma altura, con el mar arriba: solo cambian los lados. */
   .scene-orilla {
     background-image: url("/images/portada/orilla-telefono.webp");
     background-position: center;
-  }
-  /* En teléfonos bajos la escena sube con el texto, para que no quede encima de las zapatillas. */
-  .shore {
-    overflow: hidden;
-  }
-  .shore .scene {
-    top: auto;
-    height: max(100%, 844px);
+    background-size: auto 100%;
   }
   /* El carro y WhatsApp flotan sobre el borde de abajo: el botón queda más arriba. */
   .shore-text {
     width: 100%;
     margin-top: auto;
     padding-top: 0;
-    padding-bottom: 96px;
+    padding-bottom: 82px;
   }
   .shore-text h1 {
-    font-size: clamp(40px, 12.2vw, 54px);
+    font-size: clamp(32px, 10.2vw, 54px);
   }
   .shore-text p {
-    margin: 14px 0 18px;
+    margin: 10px 0 16px;
     font-size: 18px;
+    line-height: 1.45;
   }
   .turn,
   .shots > div,
@@ -373,11 +371,17 @@
     margin-top: 32px;
   }
 }
-@media (max-width: 800px) and (max-height: 680px) {
-  .shore-text h1 {
-    font-size: 40px;
+/* Con el teléfono acostado, como en el computador: el texto arriba y las zapatillas al lado. */
+@media (max-width: 800px) and (orientation: landscape) {
+  .scene-orilla {
+    background-image: url("/images/portada/orilla.webp");
+    background-position: 70% 50%;
+    background-size: cover;
   }
-  .shore .scene {
-    height: 810px;
+  .shore-text {
+    margin-top: 0;
+  }
+  .shore-text p {
+    max-width: 19em;
   }
 }
