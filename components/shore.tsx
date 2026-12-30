@@ -13,7 +13,24 @@ import "./shore.css"
 type Pack = ReturnType<typeof usePack>
 type Connection = { connection?: { saveData?: boolean } }
 
-/** Dibuja la escena 3D sobre su imagen fija. Sin WebGL, con ahorro de datos o si algo falla, queda la imagen. */
+/**
+ * Dice si hay tarjeta de video. Sin ella, el navegador dibuja el 3D con el procesador y la página se traba.
+ * Se revisa una sola vez, antes de descargar three.
+ */
+let gpu: boolean | undefined
+function hasGpu() {
+  if (gpu !== undefined) return gpu
+  const context = document
+    .createElement("canvas")
+    .getContext("webgl2", { failIfMajorPerformanceCaveat: true })
+  if (!context) return (gpu = false)
+  // Chrome puede aceptar el pedido aunque dibuje con el procesador: ahí solo lo delata el nombre.
+  const info = context.getExtension("WEBGL_debug_renderer_info")
+  const name = String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER))
+  context.getExtension("WEBGL_lose_context")?.loseContext()
+  return (gpu = !/swiftshader|llvmpipe|softpipe|basic render/i.test(name))
+}
+/** Dibuja la escena 3D sobre su imagen fija. Sin tarjeta de video, con ahorro de datos o si algo falla, queda la imagen. */
 function useScene(canvas: RefObject<HTMLCanvasElement | null>, name: SceneName) {
   const [stage, setStage] = useState<Stage>()
   useEffect(() => {
@@ -25,6 +42,7 @@ function useScene(canvas: RefObject<HTMLCanvasElement | null>, name: SceneName) 
       ([entry]) => {
         if (!entry.isIntersecting) return
         near.disconnect()
+        if (!hasGpu()) return
         import("./three/shore")
           .then(({ open }) => open(target, name))
           .then((next) => {

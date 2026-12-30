@@ -53,10 +53,11 @@ it("sin 3D muestra una imagen fija de cada vista", async () => {
   expect(screen.getByText("Suela antideslizante.")).toBeVisible()
   expect(screen.queryByText(/Arrastra para girar/)).toBeNull()
 })
-it("con 3D, la zapatilla gira con los botones, el puntero y el teclado", async () => {
-  const stage = { pose: vi.fn(), turn: vi.fn(), close: vi.fn() }
-  const open = vi.fn(async () => stage)
-  vi.doMock("@/components/three/shore", () => ({ open }))
+/** Las escenas están a la vista, en un equipo con o sin tarjeta de video. */
+const watch = (gpu: string) => {
+  const context = vi
+    .spyOn(HTMLCanvasElement.prototype, "getContext")
+    .mockReturnValue((gpu && { getExtension: () => null, getParameter: () => gpu }) as never)
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -67,6 +68,30 @@ it("con 3D, la zapatilla gira con los botones, el puntero y el teclado", async (
       disconnect() {}
     },
   )
+  return context
+}
+it.each(["", "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))"])(
+  "sin tarjeta de video (%s) no descarga el 3D: lo dibujaría el procesador y trabaría la página",
+  async (gpu) => {
+    const open = vi.fn()
+    vi.doMock("@/components/three/shore", () => ({ open }))
+    const context = watch(gpu)
+    vi.resetModules()
+    const { default: Fresh } = await import("@/app/page")
+    nextCatalog(Response.json([shoes]))
+    await show(<Fresh />)
+    expect(context).toHaveBeenCalledWith("webgl2", { failIfMajorPerformanceCaveat: true })
+    expect(open).not.toHaveBeenCalled()
+    expect(screen.getByRole("img", { name: "Ilustración de la zapatilla: de lado" })).toBeVisible()
+    vi.doUnmock("@/components/three/shore")
+    vi.resetModules()
+  },
+)
+it("con 3D, la zapatilla gira con los botones, el puntero y el teclado", async () => {
+  const stage = { pose: vi.fn(), turn: vi.fn(), close: vi.fn() }
+  const open = vi.fn(async () => stage)
+  vi.doMock("@/components/three/shore", () => ({ open }))
+  watch("Apple GPU")
   const { unmount } = await alone()
   const model = await screen.findByRole("img", { name: /^Modelo 3D/ })
   fireEvent.click(button("Desde arriba"))
