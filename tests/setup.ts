@@ -1,11 +1,13 @@
 import "@testing-library/jest-dom/vitest"
 import { afterEach, beforeEach, vi } from "vitest"
-import { cleanup } from "@testing-library/react"
+import { cleanup, configure } from "@testing-library/react"
 import { forgetTerms } from "@/components/terms"
 import { features } from "@/lib/features"
 import { forgetPixel } from "@/lib/pixel"
 import { setCatalog } from "@/lib/store"
 import { demo, demoTerms } from "./demo"
+// En los equipos de CI la portada completa puede tardar más de 1 s en dibujarse y consultarse.
+configure({ asyncUtilTimeout: 5_000 })
 if (typeof window !== "undefined") {
   class Resize {
     observe() {}
