@@ -17,7 +17,7 @@ export function Mark({ size = 24 }: { size?: number }) {
 }
 export function Logo({ href = "/" }: { href?: string }) {
   return (
-    <a className="brand" href={href} aria-label="Premium Store Max, inicio">
+    <a className="brand" href={href} aria-label="premiummax, inicio">
       <span className="ico">
         <Mark />
       </span>

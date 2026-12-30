@@ -93,7 +93,7 @@ DATABASE_URL=postgres://... ADMIN_EMAIL=yo@tienda.cl ADMIN_PASSWORD=una-clave-la
 
 Mientras las zapatillas de agua sean el único producto visible, la portada es su página completa, con la compra incluida. Al publicar otro producto, conserva la apertura y muestra debajo el catálogo.
 
-`components/three/shore.ts` dibuja las escenas y se descarga aparte, cuando una está por verse. Cada escena tiene una imagen fija en `public/images/portada/`: es lo que se ve mientras carga, sin WebGL o con ahorro de datos. Si cambia una escena, hay que volver a sacar su imagen.
+`components/three/shore.ts` dibuja las escenas y se descarga aparte, cuando una está por verse. Cada escena tiene una imagen fija en `public/images/portada/`: es lo que se ve mientras carga, sin tarjeta de video o con ahorro de datos. Lighthouse y PageSpeed miden sin tarjeta de video: ven la imagen fija, no el 3D. Si cambia una escena, hay que volver a sacar su imagen.
 
 Los modelos se crean con [Sculta](https://github.com/wrong-nebula/sculta), que no se instala en la tienda:
 

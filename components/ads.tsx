@@ -35,7 +35,7 @@ export function AdsConsent() {
         <h2 id="aviso-cookies">Usamos cookies</h2>
         <p>
           Con tu permiso, usamos cookies de terceros para medir nuestros anuncios y mostrarte otros según
-          lo que ves. <a href={POLICIES + "#privacidad"}>Más información</a>
+          lo que ves. <a href={POLICIES + "#privacidad"}>Cómo usamos tus datos</a>
         </p>
       </div>
       <div className="consent-answers">

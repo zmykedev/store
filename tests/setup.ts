@@ -6,6 +6,8 @@ import { features } from "@/lib/features"
 import { forgetPixel } from "@/lib/pixel"
 import { setCatalog } from "@/lib/store"
 import { demo, demoTerms } from "./demo"
+// Next la reemplaza al compilar: fuera de ahí no existe.
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "letra" }) }))
 // En los equipos de CI la portada completa puede tardar más de 1 s en dibujarse y consultarse.
 configure({ asyncUtilTimeout: 5_000 })
 if (typeof window !== "undefined") {
