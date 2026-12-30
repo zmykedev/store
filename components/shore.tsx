@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from "react"
+import { useRef, useState } from "react"
+import { CHILE_PAGE } from "@/lib/chile"
 import { money } from "@/lib/store"
 import { PACK_PAGE } from "@/lib/pack"
 import { deliveryTime } from "@/lib/terms"
@@ -8,64 +9,19 @@ import { Questions } from "./pack-landing"
 import type { useShop } from "./shop"
 import { useTerms } from "./terms"
 import type { Pose, SceneName, Stage } from "./three/shore"
+import { useScene } from "./three/use-scene"
 import "./shore.css"
 
 type Pack = ReturnType<typeof usePack>
-type Connection = { connection?: { saveData?: boolean } }
-
-/**
- * Dice si hay tarjeta de video. Sin ella, el navegador dibuja el 3D con el procesador y la página se traba.
- * Se revisa una sola vez, antes de descargar three.
- */
-let gpu: boolean | undefined
-function hasGpu() {
-  if (gpu !== undefined) return gpu
-  const context = document
-    .createElement("canvas")
-    .getContext("webgl2", { failIfMajorPerformanceCaveat: true })
-  if (!context) return (gpu = false)
-  // Chrome puede aceptar el pedido aunque dibuje con el procesador: ahí solo lo delata el nombre.
-  const info = context.getExtension("WEBGL_debug_renderer_info")
-  const name = String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER))
-  context.getExtension("WEBGL_lose_context")?.loseContext()
-  return (gpu = !/swiftshader|llvmpipe|softpipe|basic render/i.test(name))
-}
-/** Dibuja la escena 3D sobre su imagen fija. Sin tarjeta de video, con ahorro de datos o si algo falla, queda la imagen. */
-function useScene(canvas: RefObject<HTMLCanvasElement | null>, name: SceneName) {
-  const [stage, setStage] = useState<Stage>()
-  useEffect(() => {
-    const target = canvas.current
-    if (!target || (navigator as Connection).connection?.saveData) return
-    let active = true
-    let made: Stage | undefined
-    const near = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return
-        near.disconnect()
-        if (!hasGpu()) return
-        import("./three/shore")
-          .then(({ open }) => open(target, name))
-          .then((next) => {
-            made = next
-            if (active) setStage(next)
-            else next.close()
-          })
-          .catch(() => undefined)
-      },
-      { rootMargin: "300px" },
-    )
-    near.observe(target)
-    return () => {
-      active = false
-      near.disconnect()
-      made?.close()
-    }
-  }, [canvas, name])
-  return stage
-}
+const scenes = Object.fromEntries(
+  (["orilla", "giro", "rio", "playa", "piscina", "huellas"] as const).map((name) => [
+    name,
+    (canvas: HTMLCanvasElement) => import("./three/shore").then(({ open }) => open(canvas, name)),
+  ]),
+) as Record<SceneName, (canvas: HTMLCanvasElement) => Promise<Stage>>
 function Scene({ name, label }: { name: Exclude<SceneName, "giro">; label: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  useScene(canvas, name)
+  useScene(canvas, scenes[name])
   return (
     <div className={"scene scene-" + name} role="img" aria-label={label}>
       <canvas ref={canvas} />
@@ -94,6 +50,9 @@ export function ShoreHero({ alone, pack }: { alone: boolean; pack: Pack }) {
             <a href="#preguntas">Preguntas</a>
           </nav>
         )}
+        <a className="to-shop" href={CHILE_PAGE}>
+          Envíos a todo Chile
+        </a>
       </header>
       <section className="w shore-text">
         <h1>Del agua a&nbsp;la&nbsp;arena, sin sacártelas.</h1>
@@ -130,7 +89,7 @@ const poses: { id: Pose; name: string; title: string; text: string }[] = [
 ]
 function Turntable() {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const stage = useScene(canvas, "giro")
+  const stage = useScene(canvas, scenes.giro)
   const [pose, setPose] = useState(poses[0])
   // Al girarla a mano deja de estar en una de las vistas.
   const [turned, setTurned] = useState(false)

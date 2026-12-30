@@ -71,6 +71,11 @@
 .shore .head nav a {
   font-weight: 500;
 }
+.shore .to-shop {
+  margin-left: 12px;
+  line-height: 1.25;
+  text-align: right;
+}
 .shore-text {
   padding-top: clamp(24px, 6vh, 72px);
   padding-bottom: 48px;

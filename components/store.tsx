@@ -1,5 +1,6 @@
 "use client"
 import { useCallback, useEffect, useState, type MouseEvent } from "react"
+import { CHILE_PAGE } from "@/lib/chile"
 import { ALL, FAVORITES, addLines, byId, categories, products, sorts, type Sort } from "@/lib/store"
 import { Categories, Detail, Faq, Header, Hero, Products, Shipping, Waiting } from "./catalog"
 import { Purchase, useShop } from "./shop"
@@ -148,6 +149,7 @@ export function Store() {
       </main>
       <Footer>
         <a href="#envio">Envío</a>
+        <a href={CHILE_PAGE}>Envíos a todo Chile</a>
       </Footer>
       <Purchase shop={shop} />
       <AdsConsent />
