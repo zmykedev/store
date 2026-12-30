@@ -354,7 +354,7 @@ const builders: Record<SceneName, (kit: Kit) => Built> = {
       camera,
       alive: true,
       frame(width, height) {
-        if (width / height < 0.9) aim(camera, new Vector3(5, 0, 14), 270, 0.92, 0.1)
+        if (width / height < 0.95) aim(camera, new Vector3(5, 0, 14), 270, 0.92, 0.1)
         else aim(camera, new Vector3(-29, 0, -17), 196, 0.86, 0.1)
       },
     }
