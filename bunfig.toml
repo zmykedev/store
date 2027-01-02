@@ -1,0 +1,7 @@
+[test]
+environment = "jsdom"
+preload = ["./tests/fixtures.ts", "./tests/setup.ts"]
+restoreMocks = true
+coverageSkipTestFiles = true
+coveragePathIgnorePatterns = ["tests/**", "scripts/**", "fixture:**"]
+coverageReporter = ["text", "lcov"]
