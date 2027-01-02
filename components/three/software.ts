@@ -20,7 +20,7 @@ export function paint(
       normal = mesh.attributes.normal
     const indices = mesh.index!.array
     const hex = mesh.userData.color as string | undefined
-    const color = hex ? [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)) : null
+    const color = hex ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null
     const vertices = Array.from({ length: position.count }, (_, i) => {
       const z = position.getZ(i) * c - position.getX(i) * s
       const nz = normal.getZ(i) * c - normal.getX(i) * s

@@ -17,7 +17,12 @@ function Model({ meshes, angle, zoom }: SceneProps) {
       <group scale={scale} rotation={[0.14, angle, 0]}>
         {meshes.map((mesh, i) => (
           <mesh key={i} geometry={mesh}>
-            <meshStandardMaterial side={DoubleSide} color={mesh.userData.color ?? '#80958b'} roughness={0.67} metalness={0.12} />
+            <meshStandardMaterial
+              side={DoubleSide}
+              color={mesh.userData.color ?? "#80958b"}
+              roughness={0.67}
+              metalness={0.12}
+            />
           </mesh>
         ))}
       </group>

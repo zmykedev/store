@@ -159,7 +159,11 @@ function Card({
               <button type="button" onClick={edit}>
                 <Pencil size={16} /> Editar
               </button>
-              <button type="button" onClick={() => (sure ? remove() : ask(true))} onBlur={() => ask(false)}>
+              <button
+                type="button"
+                onClick={() => (sure ? remove() : ask(true))}
+                onBlur={() => ask(false)}
+              >
                 <Trash2 size={16} /> {sure ? "Confirmar borrado" : "Borrar"}
               </button>
             </div>
@@ -308,8 +312,8 @@ export function Board() {
           )
         })}
         <p className="note quality">
-          Calidad del código: {quality.tests} pruebas aprobadas y {quality.lines.toLocaleString("es-CL")} % de
-          líneas cubiertas.
+          Calidad del código: {quality.tests} pruebas aprobadas y {quality.lines.toLocaleString("es-CL")}{" "}
+          % de líneas cubiertas.
         </p>
       </main>
       <Dialog.Root open={open} onOpenChange={setOpen}>

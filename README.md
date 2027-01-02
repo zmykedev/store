@@ -7,10 +7,14 @@ Tienda multicategoría en español de Chile, derivada del ecommerce RUIDO con un
 ```sh
 npm ci
 npm run dev
-npm run check
-npm run coverage
+bun run check
+bun run lint
+bun run format:check
+bun run coverage
 npm run build
 ```
+
+Las revisiones usan las herramientas de Bun 1.5 o posterior (`bun check`, `bun lint`, `bun fmt` y `bun test`); la instalación y el build siguen con npm y Node.
 
 El catálogo se abre en /, el plan del MVP en /avance/ y la administración en /admin/.
 React 19, Next.js App Router con Turbopack, TypeScript, Tailwind, shadcn/ui y Base UI. Vite empaqueta el Worker y los recursos generados por Next.
@@ -134,13 +138,13 @@ En `/admin/`, "Cargar productos desde un archivo" recibe un JSON con una lista d
 
 ## Tests
 
-Vitest, Testing Library y PostgreSQL en memoria (PGlite); objetivo global 80% de cobertura de líneas, ramas, funciones y sentencias. El tablero refleja el último informe verificado.
+`bun test` (con su API compatible con Vitest, jsdom, Testing Library y PostgreSQL en memoria con PGlite); objetivo global 80% de cobertura de líneas y funciones, que revisa `scripts/quality.mjs`. La configuración está en `bunfig.toml`. El tablero refleja el último informe verificado.
 
 ## GitHub y CI
 
 La rama `main` representa la versión estable y `develop` es la base de desarrollo.
 Las nuevas funcionalidades pueden trabajarse en ramas `feature/*` y las correcciones en `fix/*`.
-GitHub Actions ejecuta validación de TypeScript, la suite con umbral del 80 % de cobertura y la compilación en pushes y pull requests a ambas ramas.
+GitHub Actions ejecuta con Bun la revisión de tipos, el lint, el formato y la suite con umbral del 80 % de cobertura, y luego la compilación en pushes y pull requests a ambas ramas.
 
 Para ejecutar el proyecto localmente, usa Node.js 24, `npm ci` y `npm run dev`.
 

@@ -30,7 +30,8 @@ export const plan: Story[] = [
     code: "HU-01",
     sprint: "S0",
     title: "Panel del MVP",
-    story: "Como dueño, quiero ver las historias del MVP por sprint, para saber qué falta y agregar nuevas.",
+    story:
+      "Como dueño, quiero ver las historias del MVP por sprint, para saber qué falta y agregar nuevas.",
     criteria: ["Muestra el avance total y por sprint", "Permite agregar, editar y borrar HU propias"],
     priority: "alta",
     status: "done",
@@ -39,7 +40,8 @@ export const plan: Story[] = [
     code: "HU-02",
     sprint: "S0",
     title: "Base de datos",
-    story: "Como dueño, quiero guardar productos y pedidos en una base de datos, para no perder información.",
+    story:
+      "Como dueño, quiero guardar productos y pedidos en una base de datos, para no perder información.",
     criteria: ["Base de datos creada en Render", "Tablas definidas", "Tienda conectada a la base"],
     priority: "alta",
     status: "done",
@@ -48,7 +50,8 @@ export const plan: Story[] = [
     code: "HU-03",
     sprint: "S0",
     title: "Acceso de administrador",
-    story: "Como dueño, quiero entrar con mi correo y contraseña, para que solo yo administre la tienda.",
+    story:
+      "Como dueño, quiero entrar con mi correo y contraseña, para que solo yo administre la tienda.",
     criteria: ["Un visitante no puede ver ni cambiar datos de administración", "Puedo cerrar sesión"],
     priority: "alta",
     status: "done",
@@ -79,8 +82,12 @@ export const plan: Story[] = [
     code: "HU-06",
     sprint: "S1",
     title: "Catálogo desde la base",
-    story: "Como cliente, quiero ver productos y precios actualizados, para saber qué puedo comprar hoy.",
-    criteria: ["Los cambios se ven sin volver a publicar la tienda", "Ya no aparecen productos de ejemplo"],
+    story:
+      "Como cliente, quiero ver productos y precios actualizados, para saber qué puedo comprar hoy.",
+    criteria: [
+      "Los cambios se ven sin volver a publicar la tienda",
+      "Ya no aparecen productos de ejemplo",
+    ],
     priority: "alta",
     status: "done",
   },
@@ -106,7 +113,8 @@ export const plan: Story[] = [
     code: "HU-09",
     sprint: "S2",
     title: "Datos de entrega",
-    story: "Como cliente, quiero indicar mi contacto y dirección, para recibir mi compra sin crear una cuenta.",
+    story:
+      "Como cliente, quiero indicar mi contacto y dirección, para recibir mi compra sin crear una cuenta.",
     criteria: [
       "Nombre, teléfono, comuna, dirección y forma de entrega",
       "Número de departamento y entrega en conserjería, opcionales",
@@ -119,7 +127,8 @@ export const plan: Story[] = [
     code: "HU-10",
     sprint: "S2",
     title: "Enviar el pedido por WhatsApp",
-    story: "Como cliente, quiero enviar mi pedido por WhatsApp, para confirmarlo directamente con la tienda.",
+    story:
+      "Como cliente, quiero enviar mi pedido por WhatsApp, para confirmarlo directamente con la tienda.",
     criteria: ["El mensaje incluye productos, variantes, cantidades, total y datos de entrega"],
     priority: "alta",
     status: "done",
@@ -128,7 +137,8 @@ export const plan: Story[] = [
     code: "HU-11",
     sprint: "S2",
     title: "Pedidos guardados con número",
-    story: "Como dueño, quiero que cada pedido quede guardado, para no perderlo si el cliente no envía el mensaje.",
+    story:
+      "Como dueño, quiero que cada pedido quede guardado, para no perderlo si el cliente no envía el mensaje.",
     criteria: [
       "Cada pedido tiene un número",
       "El total se calcula en la base, no en el navegador",
@@ -141,7 +151,8 @@ export const plan: Story[] = [
     code: "HU-12",
     sprint: "S2",
     title: "Seguimiento de pedidos",
-    story: "Como dueño, quiero ver los pedidos y cambiar su estado, para saber cuáles cobrar y despachar.",
+    story:
+      "Como dueño, quiero ver los pedidos y cambiar su estado, para saber cuáles cobrar y despachar.",
     criteria: [
       "Nuevo, confirmado, pagado, despachado y cancelado",
       "Confirmar un pedido descuenta el stock",
@@ -182,7 +193,8 @@ export const plan: Story[] = [
     code: "HU-16",
     sprint: "S3",
     title: "Políticas de la tienda",
-    story: "Como cliente, quiero leer las políticas de cambio, despacho y privacidad, para comprar tranquilo.",
+    story:
+      "Como cliente, quiero leer las políticas de cambio, despacho y privacidad, para comprar tranquilo.",
     criteria: [
       "10 días para devolver desde que se recibe el producto",
       "Garantía legal de 6 meses por fallas",
@@ -224,7 +236,8 @@ export const plan: Story[] = [
     code: "HU-23",
     sprint: "S3",
     title: "Atención por WhatsApp",
-    story: "Como cliente, quiero escribir a la tienda por WhatsApp, para resolver dudas antes de comprar.",
+    story:
+      "Como cliente, quiero escribir a la tienda por WhatsApp, para resolver dudas antes de comprar.",
     criteria: [
       "Botón visible en toda la tienda",
       "Muestra el horario: lunes a viernes, de 10:00 a 19:00",
